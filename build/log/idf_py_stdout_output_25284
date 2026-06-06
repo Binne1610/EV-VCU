@@ -1,0 +1,68 @@
+Command: D:\esp\Espressif\python_env\idf5.5_py3.11_env\Scripts\python.exe D:\esp\Espressif\frameworks\esp-idf-v5.5\tools/idf_monitor.py -p COM5 -b 115200 --toolchain-prefix xtensa-esp32-elf- --target esp32 --revision 0 D:\SubBK_4\HK2\DATN\PID_BLDC_Ver2\build\Cascade_PID_BLDC.elf D:\SubBK_4\HK2\DATN\PID_BLDC_Ver2\build\bootloader\bootloader.elf --force-color -m 'D:\esp\Espressif\python_env\idf5.5_py3.11_env\Scripts\python.exe' 'D:\esp\Espressif\frameworks\esp-idf-v5.5\tools\idf.py' '-p' 'COM5'
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:6380
+ho 0 tail 12 room 4
+load:0x40078000,len:15916
+load:0x40080400,len:3860
+entry 0x40080638
+[0;32mI (29) boot: ESP-IDF v5.5 2nd stage bootloader[0m
+[0;32mI (29) boot: compile time Jun  6 2026 16:11:55[0m
+[0;32mI (29) boot: Multicore bootloader[0m
+[0;32mI (30) boot: chip revision: v3.1[0m
+[0;32mI (33) boot.esp32: SPI Speed      : 40MHz[0m
+[0;32mI (37) boot.esp32: SPI Mode       : DIO[0m
+[0;32mI (40) boot.esp32: SPI Flash Size : 2MB[0m
+[0;32mI (44) boot: Enabling RNG early entropy source...[0m
+[0;32mI (49) boot: Partition Table:[0m
+[0;32mI (51) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (57) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (64) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (71) boot:  2 factory          factory app      00 00 00010000 00100000[0m
+[0;32mI (77) boot: End of partition table[0m
+[0;32mI (80) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=0c628h ( 50728) map[0m
+[0;32mI (105) esp_image: segment 1: paddr=0001c650 vaddr=3ff80000 size=00020h (    32) load[0m
+[0;32mI (105) esp_image: segment 2: paddr=0001c678 vaddr=3ffb0000 size=024a0h (  9376) load[0m
+[0;32mI (113) esp_image: segment 3: paddr=0001eb20 vaddr=40080000 size=014f8h (  5368) load[0m
+[0;32mI (119) esp_image: segment 4: paddr=00020020 vaddr=400d0020 size=1be78h (114296) map[0m
+[0;32mI (163) esp_image: segment 5: paddr=0003bea0 vaddr=400814f8 size=0d058h ( 53336) load[0m
+[0;32mI (191) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (191) boot: Disabling RNG early entropy source...[0m
+[0;32mI (202) cpu_start: Multicore app[0m
+[0;32mI (210) cpu_start: Pro cpu start user code[0m
+[0;32mI (210) cpu_start: cpu freq: 160000000 Hz[0m
+[0;32mI (210) app_init: Application information:[0m
+[0;32mI (210) app_init: Project name:     Cascade_PID_BLDC[0m
+[0;32mI (215) app_init: App version:      1[0m
+[0;32mI (218) app_init: Compile time:     Jun  6 2026 16:11:45[0m
+[0;32mI (223) app_init: ELF file SHA256:  25f1129f3...[0m
+[0;32mI (228) app_init: ESP-IDF:          v5.5[0m
+[0;32mI (231) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (235) efuse_init: Max chip rev:     v3.99 [0m
+[0;32mI (239) efuse_init: Chip rev:         v3.1[0m
+[0;32mI (243) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (249) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM[0m
+[0;32mI (254) heap_init: At 3FFB2F68 len 0002D098 (180 KiB): DRAM[0m
+[0;32mI (260) heap_init: At 3FFE0440 len 00003AE0 (14 KiB): D/IRAM[0m
+[0;32mI (265) heap_init: At 3FFE4350 len 0001BCB0 (111 KiB): D/IRAM[0m
+[0;32mI (270) heap_init: At 4008E550 len 00011AB0 (70 KiB): IRAM[0m
+[0;32mI (277) spi_flash: detected chip: generic[0m
+[0;32mI (279) spi_flash: flash io: dio[0m
+[0;33mW (282) spi_flash: Detected size(4096k) larger than the size in the binary image header(2048k). Using the size in the binary image header.[0m
+[0;33mW (295) ADC: legacy driver is deprecated, please migrate to `esp_adc/adc_oneshot.h`[0m
+[0;32mI (303) main_tI (313) SPEED_MEASURE: Hall init on GPIO 32, pulses/rev=90[0m
+[0;32mI (313) PWM_OUT: PWM: GPIO=27, Freq=10000 Hz, Duty=0%[0m
+[1;31mE (5313) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:[0m
+[1;31mE (5313) task_wdt:  - IDLE0 (CPU 0)[0m
+[1;31mE (5313) task_wdt: Tasks currently running:[0m
+[1;31mE (5313) task_wdt: CPU 0: main[0m
+[1;31mE (5313) task_wdt: CPU 1: IDLE1[0m
+[1;31mE (5313) task_wdt: Print CPU 0 (current core) backtrace[0m
+
+
+Backtrace: 0x400DC6E6:0x3FFB10D0 0x400DCAA8:0x3FFB10F0 0x40082E8D:0x3FFB1120 0x4000BFED:0x3FFB40F0 0x40087462:0x3FFB4100 0x400DEF02:0x3FFB4120 0x400D9699:0x3FFB4160 0x400D96ED:0x3FFB4190 0x400D97FF:0x3FFB41C0 0x400D9568:0x3FFB41F0 0x400D898B:0x3FFB4240 0x400EB4B1:0x3FFB4260 0x40087105:0x3FFB4290
+
