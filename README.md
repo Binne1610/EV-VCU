@@ -1,229 +1,156 @@
-<<<<<<< HEAD
-# Cascade PID BLDC Ver2
+# BLDC_Controller — ESP32 EV VCU, VESC & BMS CAN Controller
 
-Dự án này triển khai điều khiển **cascade PID** cho động cơ BLDC trên ESP32, kết hợp:
+![ESP-IDF](https://img.shields.io/badge/ESP--IDF-v5.x-E7352C?logo=espressif&logoColor=white)
+![Language](https://img.shields.io/badge/C%2B%2B%20%2F%20C-FreeRTOS-00599C?logo=cplusplus&logoColor=white)
+![CAN Bus](https://img.shields.io/badge/CAN%20Bus-TWAI%20500kbps-2EA44F)
+![Frontend](https://img.shields.io/badge/Web%20UI-WebSocket%20%2B%20ECharts-3B82F6)
 
-- **Vòng tốc độ** chạy mỗi `50 ms`
-- **Vòng dòng điện** chạy mỗi `10 ms`
-- **LabVIEW** là nguồn cấp setpoint và tham số PID
-- **ESP32** đọc encoder, đo dòng ACS712, xuất PWM và gửi dữ liệu phản hồi về LabVIEW
-
-## Kiến trúc tổng quan
-
-Luồng chạy chính:
-
-1. `main/main.cpp` gọi `control_start_default()`.
-2. `components/control/control.cpp` khởi tạo toàn bộ hệ thống:
-   - UART giao tiếp với LabVIEW
-   - Encoder tốc độ ở GPIO `32`
-   - PWM motor ở GPIO `26`
-   - 2 ngõ PWM PID riêng:
-     - GPIO `27` cho chế độ **Slider / set_speed**
-     - GPIO `23` cho chế độ **Waveform**
-  - ACS712 ở ADC1 channel `6` / GPIO `34`
-3. Hệ điều khiển chạy bằng các task FreeRTOS riêng:
-  - `uart_rx_task`: đọc packet từ LabVIEW và cập nhật gain/setpoint
-  - `current_pid_task`: chạy vòng dòng mỗi `10 ms`
-  - `speed_pid_task`: chạy vòng tốc độ mỗi `50 ms`
-  - `telemetry_task`: gửi telemetry ngược về LabVIEW mỗi `10 ms`
-
-## Sơ đồ hoạt động
-
-```text
-LabVIEW
-  ├─ gửi packet qua UART0
-  │   ├─ pot_raw
-  │   ├─ waveform_set_speed
-  │   ├─ Kp/Ki/Kd cho vòng tốc độ
-  │   ├─ set_speed
-  │   └─ Kp/Ki/Kd cho vòng dòng
-  │   └─ current_setpoint để tune riêng vòng dòng
-  │
-  ▼
-ESP32
-  ├─ đọc encoder GPIO32 → tính RPM
-  ├─ đọc ACS712 GPIO34 → tính dòng
-  ├─ PID tốc độ (50ms)
-  │   └─ sinh current_setpoint
-  ├─ PID dòng (10ms)
-  │   └─ sinh duty PWM motor
-  ├─ xuất PWM motor GPIO27
-  ├─ xuất PWM riêng:
-  │   ├─ `SLIDER_MODE_PWM_PIN` = GPIO27
-  │   └─ `WAVEFORM_MODE_PWM_PIN` = GPIO23
-  └─ gửi 17 field telemetry về LabVIEW
-```
-
-## Phần cứng và chân tín hiệu
-
-| Tín hiệu | Chân | Mô tả |
-|---|---:|---|
-| `ENCODER_PIN` | `GPIO32` | Xung encoder/hall để tính tốc độ |
-| `ACS712_PIN` | `GPIO34` | Đọc dòng điện qua ACS712 |
-| `PWM_PIN` | `GPIO27` | PWM chính điều khiển motor |
-| `PID_OUTPUT_PIN` | `GPIO27` | PWM riêng cho chế độ slider / `SLIDER_MODE_PWM_PIN` |
-| `PID_OUTPUT_PIN2` | `GPIO23` | PWM riêng cho chế độ waveform / `WAVEFORM_MODE_PWM_PIN` |
-| `POT_PWM_OUTPUT_PIN` | `GPIO25` | PWM phụ từ LabVIEW |
-| `TOGGLE_SPEED_PIN` | `GPIO14` | Chân toggle báo chu kỳ 50 ms |
-| `TOGGLE_CURRENT_PIN` | `GPIO16` | Chân toggle báo chu kỳ 10 ms |
-| `UART_TX_PIN` / `UART_RX_PIN` | `UART_PIN_NO_CHANGE` | UART0 dùng chân mặc định/định tuyến hiện tại của project |
-
-## Luồng điều khiển
-
-### 1. Nhận dữ liệu từ LabVIEW
-
-`components/labview_comm/labview_comm.c` đọc packet `labview_rx_t` từ UART.
-
-Packet nhận vào hiện có `74 bytes` và layout như sau:
-
-| Offset | Kiểu | Nội dung |
-|---|---|---|
-| `0-1` | `int16_t` | `pot_raw` |
-| `2-9` | `double` | `waveform_set_speed` |
-| `10-17` | `double` | `kp` cho vòng tốc độ |
-| `18-25` | `double` | `ki` cho vòng tốc độ |
-| `26-33` | `double` | `kd` cho vòng tốc độ |
-| `34-41` | `double` | `set_speed` |
-| `42-49` | `double` | `kp_current` cho vòng dòng |
-| `50-57` | `double` | `ki_current` cho vòng dòng |
-| `58-65` | `double` | `kd_current` cho vòng dòng |
-| `66-73` | `double` | `current_setpoint` để tune riêng vòng dòng |
-
-`labview_comm.c` cũng chấp nhận packet cũ `66 bytes` chưa có `current_setpoint`; khi nhận dạng cũ, ESP32 tự đặt `current_setpoint = 0` để giữ chế độ cascade bình thường.
-
-Ý nghĩa quan trọng:
-
-- Nếu `current_setpoint > 0`, ESP32 vào **current tuning mode** và bỏ qua vòng tốc độ.
-- Nếu `current_setpoint = 0`, hệ thống chạy cascade bình thường: vòng tốc độ tạo `current_setpoint` cho vòng dòng.
-
-### 1a. Ba mode làm việc chính
-
-| Mode | Mục đích | Field chính từ LabVIEW | Chân hoạt động | Ghi chú |
-|---|---|---|---|---|
-| **PID 2 vòng** | Điều khiển tốc độ ổn định theo cascade | `speed_pid_setpoint` / `set_speed`, `kp`, `ki`, `kd`, `kp_current`, `ki_current`, `kd_current` | `GPIO27` | Đây là đường PWM chính cho motor/driver; vòng tốc độ sinh `current_setpoint`, vòng dòng xuất PWM cuối |
-| **Waveform test** | Tạo xung/sóng để thử đáp ứng hệ thống | `waveform_set_speed` hoặc tham số waveform riêng | `GPIO23` | Bỏ qua vòng dòng, chỉ phát PWM waveform/test riêng |
-| **Throttle trực tiếp** | Chạy mở vòng theo ga | `pot_raw` | `GPIO25` | PWM phụ từ LabVIEW, dùng khi muốn chỉnh ga trực tiếp |
-# Cascade PID BLDC Ver2
-
-Phiên bản này triển khai điều khiển Cascade PID cho động cơ BLDC trên ESP32 (ESP-IDF).
-
-Tóm tắt tính năng chính:
-
-- Vòng tốc độ (speed PID) chạy định kỳ ~50 ms
-- Vòng dòng (current PID) chạy định kỳ ~10 ms
-- LabVIEW là nguồn chính cung cấp setpoint và hệ số PID (gains)
-- Waveform generator nội bộ để test setpoint (xuất PWM debug trên `GPIO23`)
-- Telemetry trả về LabVIEW để vẽ/ghi log
-
-## Các điểm chính từ mã nguồn
-
-- Cấu hình waveform và presets nằm trong `components/waveform/waveform_config.c`.
-  - Các cờ nội bộ như `current_pid_enable`, `speed_pid_enable`, và `gpio23_waveform_output_enable` điều khiển hành vi waveform.
-  - Mặc định preset hiện là `WAVEFORM_SHAPE_SQUARE` với `period_s = 10.0` (5s HIGH / 5s LOW).
-- Hệ số PID: firmware lấy hệ số PID trực tiếp từ gói LabVIEW (`labview_rx_t`) trong `snapshot_rx()` — do đó quá trình tuning bằng LabVIEW (gửi kp/ki/kd) hoạt động ngay cả khi waveform mode bật.
-- Khi `gpio23_waveform_output_enable = true`, waveform được xuất ra `GPIO23` bằng PWM (LEDC) để quan sát bằng oscilloscope/logic analyzer.
-
-## Sơ đồ mapping chân (theo mã)
-
-- `ENCODER_PIN` : `GPIO32` — Hall/encoder để tính RPM
-- `ACS712` (ADC) : ADC1 channel / `GPIO34` — đo dòng
-- `PWM_PIN` / PWM motor : `GPIO27` — PWM chính điều khiển driver
-- `WAVEFORM_MODE_PWM_PIN` : `GPIO23` — PWM debug / waveform output
-- `POT_PWM_OUTPUT_PIN` : `GPIO25` — PWM từ LabVIEW (throttle)
-- UART: `UART0` dùng cho giao tiếp LabVIEW (gói nhị phân)
-
-## Giao tiếp LabVIEW ↔ ESP32 (layout hiện tại)
-
-LabVIEW gửi struct `labview_rx_t` (packed). Các trường quan trọng gồm:
-
-- `int16_t pot_raw`
-- `double waveform_set_speed`
-- `double kp`, `ki`, `kd` (hệ số PID cho speed PID)
-- `double set_speed`
-- `double kp_current`, `ki_current`, `kd_current` (hệ số PID cho current PID)
-- `double current_setpoint` (nếu > 0 → vào chế độ tune current)
-
-Code hiện tại cập nhật `speed_cfg` và `current_cfg` từ các trường trên mỗi khi nhận packet, vì vậy gửi gains từ LabVIEW sẽ thay đổi PID ngay lập tức.
-
-ESP32 gửi phản hồi qua struct `labview_tx_t` (17 trường) gồm: voltages, pot value, rpm, speed/current setpoints, pid errors/integrals/outputs, pwm final, v.v.
-
-## Các chế độ hoạt động
-
-- PID cascade (mặc định): `current_setpoint == 0` → speed PID chạy, sinh `current_setpoint` → current PID chạy → PWM motor ra `GPIO27`.
-- Current tuning: `current_setpoint > 0` từ LabVIEW → current PID nhận setpoint trực tiếp, speed PID bị bỏ qua.
-- Waveform test: bật `speed_pid_enable` hoặc `current_pid_enable` trong cấu hình waveform → firmware lấy setpoint từ waveform generator (map về dải RPM hoặc A) và vẫn chạy PID (closed-loop). Nếu `gpio23_waveform_output_enable` bật thì waveform cũng xuất ra `GPIO23` để quan sát.
-
-## Telemetry
-
-- `telemetry_task` gửi `labview_tx_t` về LabVIEW định kỳ (một số trường được cập nhật mỗi 10 ms). Dùng dữ liệu này để vẽ đồ thị đáp ứng.
-
-## Cấu trúc mã nguồn
-
-- `main/`
-- `components/control/` — logic điều khiển, các task, vòng PID
-- `components/current_measure/` — đọc ACS712
-- `components/current_pid/` — triển khai PID dòng
-- `components/speed_measure/` — đo encoder
-- `components/speed_pid/` — triển khai PID tốc độ
-- `components/pwm_out/` — helper xuất PWM
-- `components/waveform/` — waveform generator + `waveform_config.c`
-- `components/labview_comm/` — parsing/ framing gói UART
-- `components/config/` — hằng số cấu hình phần cứng
-
-## Build & flash
-
-Dự án dùng ESP-IDF. Các lệnh phổ biến:
-
-```cmd
-idf.py build
-idf.py -p COMx flash monitor
-```
-
-Thay `COMx` bằng cổng serial của board.
-
-## CAN + Web dashboard
-
-Project đã được mở rộng thêm một dịch vụ độc lập:
-
-- `TWAI`/CAN reader để nhận frame từ bus CAN
-- Wi-Fi `AP+STA`: phát AP mặc định và có thể đồng thời nối vào Wi-Fi ngoài
-- Webserver tại `http://192.168.4.1/`
-- API JSON tại `http://192.168.4.1/api/can`
-
-Thông tin mặc định:
-
- - **Wi-Fi AP SSID**: `ESP32-CAN`
- - **Wi-Fi AP password**: `12345678`
-- **Wi-Fi STA SSID/password**: cấu hình trong `components/can/can.cpp`
-- **CAN pins**: `GPIO21` (TX) và `GPIO22` (RX)
-
-Lưu ý:
-
-- ESP32 cần **CAN transceiver** ngoài, không nối bus CAN trực tiếp vào chân ESP32.
-- Nếu bạn muốn đổi chân CAN hoặc đổi sang `STA`/`AP+STA` với SSID cụ thể, mình có thể chỉnh tiếp.
-
-## Ghi chú & hướng phát triển
-
-- Mã nguồn giữ cấu hình waveform nội bộ trong `components/waveform` thay vì thêm nhiều trường vào gói LabVIEW. LabVIEW vẫn cung cấp các gains và setpoint.
-- Tôi có thể thêm một UART debug (riêng, tách khỏi LabVIEW) để nhận lệnh ASCII runtime (bật/tắt waveform, đổi preset/period, override gains) — đây là tuỳ chọn, chưa được thêm vào.
-- Để tái tạo biểu đồ có thể nghiệm (ví dụ T=5s, T=15s, T=30s), tôi có thể hiện thực một test sequence tự động và xuất CSV telemetry.
-
-## Quy trình tune (khuyến nghị)
-
-1. Tune vòng dòng (current) trước:
-  - Trên LabVIEW gửi `current_setpoint > 0` và các giá trị `kp_current/ki_current/kd_current`.
-  - Bắt đầu với `kd = 0`, `ki = 0`, tăng `kp` từ nhỏ đến khi đáp ứng tốt, sau đó thêm `ki` nhỏ nếu cần.
-2. Tune vòng tốc độ (speed):
-  - Đặt `current_setpoint = 0`, gửi `set_speed` hoặc dùng waveform để test, tune `kp/ki/kd` cho vòng tốc độ.
-3. Kiểm tra cascade:
-  - Chạy đồng thời cả hai vòng, đảm bảo vòng dòng nhanh hơn vòng tốc độ và hệ thống không dao động.
+An embedded **Vehicle Control Unit (VCU)** firmware built on **ESP32 (ESP-IDF v5.x / FreeRTOS)** for electric vehicle BLDC powertrains. The system interfaces with a **VESC** motor controller and a **BMS** over a **500 kbps CAN (TWAI) bus**, enforces multi-layer hardware/software safety protections, supports **Eco / Normal / Sport** drive modes, and serves an embedded **real-time Web Dashboard** over Wi-Fi and WebSocket.
 
 ---
 
-Bạn muốn tôi làm tiếp gì (chọn một):
-- thêm UART debug để điều khiển runtime (khuyến nghị),
-- hay thêm test sequence tự động + CSV telemetry để lấy dữ liệu vẽ biểu đồ.
+## System Architecture
 
-Hãy chọn phương án và tôi sẽ tiếp tục thực hiện.
-- PWM motor xuất qua `GPIO27`
->>>>>>> d0e791139c00291b94c0a81d0df77d20ad6988d6
+```mermaid
+flowchart LR
+    subgraph Inputs["Physical & Remote Inputs"]
+        TH["Analog Throttle\n(GPIO34 / ADC1_CH6)"]
+        SW["Brake / Fwd / Rev\n(GPIO18, 19, 23)"]
+        WEB_IN["Web Dashboard\n(Virtual Throttle / Modes)"]
+    end
+
+    subgraph ESP32["ESP32 Firmware (FreeRTOS)"]
+        MC["motor_control\n50 Hz Loop + Slew Limiter\nEco / Normal / Sport"]
+        SM["safety_monitor\nDerating + Latch FSM"]
+        CR["can_core\nCanDriver + CanRouter\n(500 kbps TWAI)"]
+        VC["vesc_can\nTelemetry + 5 Hz Poll"]
+        BC["bms_can\nPack & Status Decoder"]
+        WS["web + wifi\nHTTP + WebSocket Server"]
+    end
+
+    subgraph Bus["CAN Bus (GPIO21 TX / GPIO22 RX)"]
+        VESC["VESC Motor Controller\n(Extended 29-bit ID)"]
+        BMS["Battery Management System\n(Standard 11-bit ID)"]
+    end
+
+    TH --> MC
+    SW --> MC
+    WEB_IN <-->|JSON / WebSocket| WS
+    WS <--> MC
+    MC <--> SM
+    MC -->|Set Current / Brake / Duty / RPM| CR
+    CR <-->|TWAI| VESC
+    CR <-->|TWAI| BMS
+    CR -->|EXT Frames| VC
+    CR -->|STD Frames| BC
+    VC --> SM
+    VC --> WS
+    BC --> WS
+```
+
+---
+
+## Key Engineering Highlights
+
+### 1. Dual-Protocol CAN Bus Router (`can_core`, `vesc_can`, `bms_can`)
+- **500 kbps TWAI Driver** with non-blocking TX (`0`-tick timeout) to prevent CPU stalls when the CAN bus is offline, plus automatic `BUS_OFF` detection and recovery.
+- **`CanRouter`** separates **Extended 29-bit frames** (VESC) and **Standard 11-bit frames** (BMS) on a shared bus, with bounded RX timeouts for periodic Task Watchdog (TWDT) feeding.
+- **VESC Telemetry & Polling**: Decodes `STATUS_1`–`STATUS_6` frames, reassembles multi-frame `PROCESS_RX_BUFFER` payloads with **CRC16-CCITT** verification, and polls `COMM_GET_VALUES` at 5 Hz to catch transient faults.
+
+### 2. Multi-Layer Safety State Machine (`safety_monitor`)
+- **Safety-Start Interlock**: Requires throttle `< 2%` on boot and after every lockout release to prevent unintended acceleration.
+- **Hardware/Link Lockout**: Immediately cuts motor current (`0 A`, bypassing slew ramping) on active VESC faults or CAN link timeout (`> 1.5 s`).
+- **Supervisory Derating FSM** (`NORMAL` → `WARNING` → `LIMP_HOME` → `EMERGENCY`):
+  - Linearly derates output current under **low battery voltage**, **MOSFET over-temperature**, and **overspeed (ERPM)** conditions.
+  - Implements **value hysteresis** and **2 s settle-time hysteresis** to prevent state chattering, plus an **Emergency Latch** requiring an explicit reset.
+
+### 3. Dynamic Drive Modes & Slew-Rate Limiting (`motor_control`)
+Running at **50 Hz** (`20 ms` period) when VESC is online, `throttle_control` applies dynamic scaling multipliers to base limits (default: `40 A` forward, `15 A` reverse, `60 A/s` slew rate, `60,000 ERPM` max) without mutating stored NVS configuration:
+
+| Mode | Current Limit (`mode_current_mul`) | Speed Limit (`mode_erpm_mul`) | Slew Rate (`mode_slew_mul`) | Behavior |
+| :--- | :---: | :---: | :---: | :--- |
+| **Eco (`0`)** | `0.5x` (20 A) | `0.6x` (36k ERPM) | `0.5x` (30 A/s) | Smooth acceleration & energy saving |
+| **Normal (`1`)** | `1.0x` (40 A) | `1.0x` (60k ERPM) | `1.0x` (60 A/s) | Balanced daily riding (default) |
+| **Sport (`2`)** | `1.0x` (40 A) | `1.0x` (60k ERPM) | `2.0x` (120 A/s) | Fast throttle response within safe limits |
+
+- **Brake Priority**: Physical or virtual braking overrides drive-mode multipliers and applies `brake_current_a` (`20 A`) at `2.0x` base slew rate.
+- **Virtual Mode (Web Override)**: Supports remote Current / Duty / ERPM commands with a **60 s** WebSocket inactivity timeout.
+- **NVS Persistence**: Soft limits and CAN pinouts are stored in ESP32 NVS (`motor_cfg` / `storage` namespaces).
+
+### 4. Embedded Web Server & Asset Pipeline (`web`, `wifi`, `tools`)
+- **Wi-Fi AP / AP+STA**: Hosts a default Access Point (`Motor Monitor` at `192.168.4.1`) with optional STA mode without DHCP conflicts.
+- **Session-Based Auth**: Random 128-bit hex tokens (`30 min` TTL) validated at WebSocket handshake (`/ws?token=...`) to separate **Admin** (control) and **Guest** (read-only) clients.
+- **Resilient Streaming**: Mutex-safe client snapshotting (preventing send deadlocks), 45 s heartbeat purging, ~10 Hz rate-limited CAN frame forwarding, and chunked HTTP responses with CPU yielding.
+- **Zero-Filesystem Asset Embedding**: `tools/embed_assets.py` minifies/gzips frontend assets (`HTML`, `CSS`, `JS`, `ECharts`) into `components/web/web_assets.cpp` with 24-hour browser caching for `/lib/`.
+
+---
+
+## Hardware Pinout (Default)
+
+| Signal | ESP32 Pin | Mode / Notes |
+| :--- | :--- | :--- |
+| **CAN TX** | `GPIO21` | TWAI TX @ 500 kbps (configurable via NVS) |
+| **CAN RX** | `GPIO22` | TWAI RX @ 500 kbps (configurable via NVS) |
+| **Throttle Input** | `GPIO34` (`ADC1_CH6`) | Analog 0–3.3 V (voltage-divided 0.8–4.2 V Hall throttle, 3% deadzone) |
+| **Brake Switch** | `GPIO18` | Digital input, active LOW (internal pull-up) |
+| **Forward Switch** | `GPIO19` | Digital input, active LOW (internal pull-up) |
+| **Reverse Switch** | `GPIO23` | Digital input, active LOW (internal pull-up) |
+
+> **Neutral Gear**: Engaged automatically when neither `Forward` nor `Reverse` switch is active.
+
+---
+
+## Project Structure
+
+```text
+BLDC_Controller/
+├── main/
+│   └── main.cpp                  # System initialization & module startup sequence
+├── components/
+│   ├── can_core/                 # TWAI hardware driver & STD/EXT CAN frame router
+│   ├── vesc_can/                 # VESC polling, CRC16 RX buffer & STATUS_1..6 parser
+│   ├── bms_can/                  # BMS Standard CAN status & pack telemetry decoder
+│   ├── motor_control/            # 50 Hz throttle loop, drive modes, NVS limits, VESC cmds
+│   ├── safety_monitor/           # Safety-start, derating curves, hysteresis & emergency latch
+│   ├── web/                      # HTTP/WebSocket server, session auth & www/ frontend
+│   └── wifi/                     # Wi-Fi AP / AP+STA manager
+├── tools/
+│   └── embed_assets.py           # Bundles & gzips web/www/ into web_assets.cpp
+├── partitions.csv                # Custom ESP32 flash partition table
+├── sdkconfig.defaults            # Base ESP-IDF configuration
+└── CMakeLists.txt
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+- **ESP-IDF v5.x** installed and exported in your terminal (`idf.py` available)
+- **Python 3.x** (required only if you modify files in `components/web/www/` and need to regenerate embedded assets)
+
+### Build & Flash
+
+1. *(Optional)* If you modified any Web UI files under `components/web/www/`, regenerate `web_assets.cpp`:
+   ```bash
+   python tools/embed_assets.py components/web/www components/web/web_assets.cpp
+   ```
+
+2. Build and flash the firmware to ESP32:
+   ```bash
+   idf.py build
+   idf.py -p COMx flash monitor
+   ```
+   *(Replace `COMx` with your serial port, e.g. `COM3` or `/dev/ttyUSB0`.)*
+
+3. Connect to the ESP32 Wi-Fi Access Point:
+   - **SSID**: `Motor Monitor`
+   - **Password**: `12345678`
+   - **Dashboard URL**: `http://192.168.4.1/`
+
+---
+
+## Future Improvements
+- Over-The-Air (OTA) firmware updates via the Web UI
+- SD card / ring-buffer blackbox logging for fault post-mortem analysis
+- Configurable CAN IDs and VESC baud rates directly from the Settings page
