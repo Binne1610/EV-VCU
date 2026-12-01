@@ -1,0 +1,39 @@
+# ESP-IDF build artifacts & generated files
+build/
+managed_components/
+dependencies.lock
+sdkconfig.old
+
+# Python / asset pipeline cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Local cache, scratch & temporary files
+.cache/
+scratch/
+*.log
+*.tmp
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Thesis, tutorials & personal documents (keep README.md)
+Giao_Trinh_Thiet_Ke_ESP32_Web_Control_System.md
+*.docx
+*.doc
+*.pdf
+*.pptx
+*.xlsx
+

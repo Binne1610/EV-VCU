@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ESP32 BLDC Motor Controller</title>
+
+    <!-- Bootstrap -->
+    <link rel="stylesheet" href="/lib/bootstrap.min.css">
+    <!-- Combined CSS Bundle -->
+    <link rel="stylesheet" href="/css/app.bundle.css">
+</head>
+
+<body>
+
+    <!-- ==========================================================
+                        LOGIN SCREEN
+    =========================================================== -->
+
+    <div id="loginScreen" class="login-screen">
+
+        <div class="login-card">
+
+            <div class="login-logo-center">
+
+                <div class="login-logo-icon">⚡</div>
+
+            </div>
+
+            <hr class="login-divider">
+
+            <h3 class="login-title">Đăng nhập bằng vai trò</h3>
+
+            <div id="loginRoleList" class="login-role-list">
+
+                <button class="login-role-btn" data-role="user">
+
+                    <span class="login-role-icon">👤</span>
+
+                    <span>
+
+                        <strong>User</strong>
+
+                        <small>Chỉ xem dữ liệu, không điều khiển động cơ</small>
+
+                    </span>
+
+                </button>
+
+                <button class="login-role-btn" data-role="admin">
+
+                    <span class="login-role-icon">🔐</span>
+
+                    <span>
+
+                        <strong>Admin</strong>
+
+                        <small>Toàn quyền điều khiển &amp; cấu hình</small>
+
+                    </span>
+
+                </button>
+
+            </div>
+
+            <div id="loginPasswordBox" class="login-password-box">
+
+                <label>Mật khẩu Admin</label>
+
+                <input type="password" id="loginPasswordInput" class="form-control" placeholder="Nhập mật khẩu">
+
+                <div id="loginError" class="login-error">Sai mật khẩu, vui lòng thử lại.</div>
+
+                <div class="login-password-actions">
+
+                    <button id="btnLoginBack" class="btn btn-secondary">Quay lại</button>
+
+                    <button id="btnLoginSubmit" class="btn btn-success">Đăng nhập</button>
+
+                </div>
+
+            </div>
+
+            <hr class="login-divider">
+
+            <div class="login-footer">
+
+                ESP32 BLDC Web Dashboard
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="app" id="appRoot">
+
+        <!-- ==========================================================
+                            SIDEBAR
+    =========================================================== -->
+
+        <aside class="sidebar">
+
+            <!-- Toggle thu gọn / mở rộng (Đã chuyển lên topbar) -->
+
+            <!-- Header / Logo -->
+
+            <div class="sidebar-header">
+
+                <div class="logo">
+
+                    <div class="logo-icon">
+
+                        ⚡
+
+                    </div>
+
+                    <div class="logo-text">
+
+                        <h2>ESP32</h2>
+
+                        <span>Motor Controller</span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Navigation -->
+
+            <nav class="sidebar-menu">
+
+                <button id="menuDashboard" class="menu-item active">
+
+                    <span class="menu-icon">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+
+                            <rect x="3" y="3" width="7" height="9" />
+
+                            <rect x="14" y="3" width="7" height="5" />
+
+                            <rect x="14" y="12" width="7" height="9" />
+
+                            <rect x="3" y="16" width="7" height="5" />
+
+                        </svg>
+
+                    </span>
+
+                    <span>Dashboard</span>
+
+                </button>
+
+                <button id="menuRealtime" class="menu-item">
+
+                    <span class="menu-icon">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+
+                            <path d="M3 3v18h18" />
+
+                            <path d="M7 15l4-4 3 3 6-8" />
+
+                        </svg>
+
+                    </span>
+
+                    <span>Service</span>
+
+                </button>
+
+                <button id="menuBMS" class="menu-item">
+                    <span class="menu-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <rect x="2" y="7" width="18" height="10" rx="2" />
+                            <path d="M20 10v4" />
+                            <path d="M6 10v4M10 10v4M14 10v4" />
+                        </svg>
+                    </span>
+                    <span>BMS Data</span>
+                </button>
+
+                <button id="menuDiagnostic" class="menu-item">
+                    <span class="menu-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <path
+                                d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                        </svg>
+                    </span>
+                    <span>Diagnostics</span>
+                </button>
+
+                <button id="menuCAN" class="menu-item">
+
+                    <span class="menu-icon">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+
+                            <rect x="2" y="7" width="20" height="10" rx="2" />
+
+                            <path d="M6 11h.01M10 11h.01M14 11h.01M18 11h.01" />
+
+                        </svg>
+
+                    </span>
+
+                    <span>CAN Monitor</span>
+
+                </button>
+
+                <button id="menuPID" class="menu-item">
+
+                    <span class="menu-icon">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+
+                            <path d="M4 21V14M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" />
+
+                            <circle cx="4" cy="12" r="2" />
+
+                            <circle cx="12" cy="9" r="2" />
+
+                            <circle cx="20" cy="14" r="2" />
+
+                        </svg>
+
+                    </span>
+
+                    <span>PID Tuning</span>
+
+                </button>
+
+                <button id="menuLogger" class="menu-item">
+
+                    <span class="menu-icon">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+
+                            <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+
+                        </svg>
+
+                    </span>
+
+                    <span>Data Logger</span>
+
+                </button>
+
+                <button id="menuSetting" class="menu-item">
+
+                    <span class="menu-icon">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+
+                            <circle cx="12" cy="12" r="3" />
+
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82
+                                 l.06.06a2 2 0 1 1-2.83 2.83
+                                 l-.06-.06a1.65 1.65 0 0 0-1.82-.33
+                                 1.65 1.65 0 0 0-1 1.51V21
+                                 a2 2 0 0 1-4 0v-.09
+                                 a1.65 1.65 0 0 0-1-1.51
+                                 1.65 1.65 0 0 0-1.82.33
+                                 l-.06.06a2 2 0 1 1-2.83-2.83
+                                 l.06-.06a1.65 1.65 0 0 0 .33-1.82
+                                 1.65 1.65 0 0 0-1.51-1H3
+                                 a2 2 0 0 1 0-4h.09
+                                 a1.65 1.65 0 0 0 1.51-1
+                                 1.65 1.65 0 0 0-.33-1.82
+                                 l-.06-.06a2 2 0 1 1 2.83-2.83
+                                 l.06.06a1.65 1.65 0 0 0 1.82.33H9
+                                 a1.65 1.65 0 0 0 1-1.51V3
+                                 a2 2 0 0 1 4 0v.09
+                                 a1.65 1.65 0 0 0 1 1.51
+                                 1.65 1.65 0 0 0 1.82-.33
+                                 l.06-.06a2 2 0 1 1 2.83 2.83
+                                 l-.06.06a1.65 1.65 0 0 0-.33 1.82V9
+                                 a1.65 1.65 0 0 0 1.51 1H21
+                                 a2 2 0 0 1 0 4h-.09
+                                 a1.65 1.65 0 0 0-1.51 1z" />
+
+                        </svg>
+
+                    </span>
+
+                    <span>Settings</span>
+
+                </button>
+
+            </nav>
+
+            <!-- Sidebar Footer -->
+
+            <div class="sidebar-footer">
+
+                <div class="sf-info">
+
+                    <div class="fw-version">
+
+                        <span>Firmware v1.0</span>
+
+                        <span id="currentRoleLabel" class="role-badge">User</span>
+
+                    </div>
+
+                </div>
+
+                <div class="sf-user">
+
+                    <div id="userAvatarIcon" class="user-avatar">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+
+                            <circle cx="12" cy="7" r="4" />
+
+                        </svg>
+
+                    </div>
+
+                    <button id="btnLogout" class="btn btn-secondary logout-btn" title="Đăng xuất">
+
+                        <span class="lo-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                viewBox="0 0 24 24">
+
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+
+                                <polyline points="16 17 21 12 16 7" />
+
+                                <line x1="21" y1="12" x2="9" y2="12" />
+
+                            </svg></span>
+
+                        <span class="lo-text">Đăng xuất</span>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </aside>
+
+        <!-- ==========================================================
+                            MAIN
+    =========================================================== -->
+
+        <main class="main-content">
+
+            <!-- ==========================================================
+                                TOPBAR
+            =========================================================== -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button id="btnSidebarToggle" class="topbar-btn" title="Thu gọn menu">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <h1 class="topbar-title">BLDC Motor Controller</h1>
+                    <div class="topbar-badge" id="topbarBadge">
+                        <span class="status-dot online" id="topbarDot"></span> <span
+                            id="topbarStatusText">Connected</span>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <div class="topbar-info">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"
+                            style="color: var(--success);">
+                            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                            <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                        </svg>
+                        <span>192.168.4.1</span>
+                    </div>
+                    <div class="topbar-divider"></div>
+                    <div class="topbar-info clock-info">
+                        <span id="topbarClock">--:--:--</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- ==========================================================
+                        DASHBOARD PAGE
+=========================================================== -->
+
+            <section id="dashboardPage" class="page active">
+
+                <!-- ===== Tab Bar ===== -->
+                <div class="dashboard-tab-bar">
+                    <button id="tabOverview" class="dash-tab active">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <rect x="3" y="3" width="7" height="9" />
+                            <rect x="14" y="3" width="7" height="5" />
+                            <rect x="14" y="12" width="7" height="9" />
+                            <rect x="3" y="16" width="7" height="5" />
+                        </svg>
+                        Overview
+                    </button>
+                    <button id="tabGaugeView" class="dash-tab">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <circle cx="12" cy="13" r="8" />
+                            <path d="M12 13l3-3M5 3l1.5 1.5M19 3l-1.5 1.5M9 3h6" />
+                        </svg>
+                        Gauge View
+                    </button>
+                    <button id="tabMobileHud" class="dash-tab">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                            <line x1="12" y1="18" x2="12.01" y2="18" />
+                        </svg>
+                        Mobile HUD
+                    </button>
+                </div>
+
+
+
+                <!-- ============================================================
+                     OVERVIEW VIEW
+                ============================================================ -->
+                <div id="overviewView" class="dash-view">
+
+                    <!-- Top 4 Info Cards -->
+                    <div class="ov-top-grid">
+
+                        <!-- Battery Card -->
+                        <div class="ov-card card-bat">
+                            <div class="ov-card-head" style="justify-content: space-between;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span class="ov-head-icon bat-icon"><svg xmlns="http://www.w3.org/2000/svg"
+                                            width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+                                            viewBox="0 0 24 24">
+                                            <rect x="1" y="6" width="18" height="12" rx="2" />
+                                            <line x1="23" y1="13" x2="23" y2="11" />
+                                        </svg></span> Battery
+                                </div>
+                                <span class="ov-status-pill bat" id="ovBatCardPill">Normal</span>
+                            </div>
+                            <div class="ov-card-body" style="flex-direction: column; align-items: stretch; gap: 15px;">
+                                <div style="display: flex; align-items: center; gap: 15px;">
+                                    <div class="ov-circle-gauge">
+                                        <svg viewBox="0 0 36 36" class="circular-chart green">
+                                            <path class="circle-bg"
+                                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                            <path class="circle" stroke-dasharray="82, 100"
+                                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                            <text x="18" y="18" class="percentage">82%</text>
+                                        </svg>
+                                    </div>
+                                    <div class="ov-val-group">
+                                        <span class="ov-val" id="ovVoltage" style="font-size: 28px;">48.6</span> <span
+                                            class="ov-unit">V</span>
+                                    </div>
+                                </div>
+                                <div class="ov-divider"></div>
+                                <div class="ov-drows">
+                                    <div class="ov-dr"><span>Battery Current</span><span id="ovBatCurrent">22.5 A</span>
+                                    </div>
+                                    <div class="ov-dr"><span>Power</span><span id="ovBatPower">1096 W</span></div>
+                                    <div class="ov-dr"><span>Temp</span><span id="ovMotorTemp">36.2 °C</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Motor Card -->
+                        <div class="ov-card card-mot">
+                            <div class="ov-card-head" style="justify-content: space-between;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span class="ov-head-icon mot-icon"><svg xmlns="http://www.w3.org/2000/svg"
+                                            width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+                                            stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                            <circle cx="12" cy="12" r="10" />
+                                            <circle cx="12" cy="12" r="4" />
+                                            <path
+                                                d="M12 2v2M12 20v2M22 12h-2M4 12H2M19.07 4.93l-1.41 1.41M6.34 17.66l-1.41 1.41M19.07 19.07l-1.41-1.41M6.34 6.34L4.93 4.93" />
+                                        </svg></span> Motor
+                                </div>
+                                <span class="ov-status-pill mot" id="ovMotCardPill">Running</span>
+                            </div>
+                            <div class="ov-card-body" style="flex-direction: column; align-items: stretch; gap: 15px;">
+                                <div style="display: flex; align-items: center; gap: 15px;">
+                                    <div class="ov-circle-gauge">
+                                        <svg viewBox="0 0 36 36" class="circular-chart blue">
+                                            <path class="circle-bg"
+                                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                            <path class="circle" stroke-dasharray="38, 100"
+                                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                            <text x="18" y="18" class="percentage">38%</text>
+                                        </svg>
+                                    </div>
+                                    <div class="ov-val-group">
+                                        <span class="ov-val" id="ovRPM" style="font-size: 28px;">1520</span> <span
+                                            class="ov-unit">RPM</span>
+                                    </div>
+                                </div>
+                                <div class="ov-divider"></div>
+                                <div class="ov-drows">
+                                    <div class="ov-dr"><span>Motor Current</span><span id="ovCurrent">12.4 A</span>
+                                    </div>
+                                    <div class="ov-dr"><span>Power</span><span id="ovMotPower">602.6 W</span></div>
+                                    <div class="ov-dr"><span>Temp</span><span id="ovMotTemp">35.8 °C</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Controller Card -->
+                        <div class="ov-card card-ctrl">
+                            <div class="ov-card-head" style="justify-content: space-between;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span class="ov-head-icon ctrl-icon"><svg xmlns="http://www.w3.org/2000/svg"
+                                            width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+                                            viewBox="0 0 24 24">
+                                            <rect x="4" y="4" width="16" height="16" rx="2" />
+                                            <rect x="9" y="9" width="6" height="6" />
+                                            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3" />
+                                        </svg></span> Controller
+                                </div>
+                                <span class="ov-status-pill ctrl" id="ovCtrlCardPill">Normal</span>
+                            </div>
+                            <div class="ov-card-body" style="flex-direction: column; align-items: stretch; gap: 15px;">
+                                <div style="display: flex; align-items: center; gap: 15px;">
+                                    <div class="ov-circle-gauge">
+                                        <svg viewBox="0 0 36 36" class="circular-chart purple">
+                                            <path class="circle-bg"
+                                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                            <path class="circle" stroke-dasharray="58.7, 100"
+                                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                            <text x="18" y="18" class="percentage" id="ovDutyGaugeText">58.7%</text>
+                                        </svg>
+                                    </div>
+                                    <div class="ov-val-group">
+                                        <span class="ov-val" id="ovDuty" style="font-size: 28px;">58.7</span> <span
+                                            class="ov-unit">%</span>
+                                    </div>
+                                </div>
+                                <div class="ov-divider"></div>
+                                <div class="ov-drows">
+                                    <div class="ov-dr"><span>Throttle</span><span id="ovThrottleVolt">0.0 V</span></div>
+                                    <div class="ov-dr"><span>PWM freq</span><span>20 kHz</span></div>
+                                    <div class="ov-dr"><span>MOSFET temp</span><span id="ovMosTempCard">42 °C</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Trip Information Card -->
+                        <div class="ov-card card-trip">
+                            <div class="ov-card-head" style="justify-content: space-between;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span class="ov-head-icon trip-icon"><svg xmlns="http://www.w3.org/2000/svg"
+                                            width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+                                            viewBox="0 0 24 24">
+                                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                                            <circle cx="12" cy="10" r="3" />
+                                        </svg></span> Trip
+                                </div>
+                                <span class="ov-status-pill trip">Active</span>
+                            </div>
+                            <div class="ov-card-body" style="flex-direction: column; align-items: stretch; gap: 15px;">
+                                <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px;">
+                                    <div class="ov-val-group">
+                                        <span class="ov-val" id="ovDistance" style="font-size: 28px;">15.6</span> <span
+                                            class="ov-unit">km travelled</span>
+                                    </div>
+                                </div>
+                                <div class="ov-divider" style="margin-top: 5px;"></div>
+                                <div class="ov-drows">
+                                    <div class="ov-dr"><span>Ride time</span><span id="ovRideTime">00:26:48</span></div>
+                                    <div class="ov-dr"><span>Energy</span><span id="ovEnergy">2.36 kWh</span></div>
+                                    <div class="ov-dr"><span>Avg speed</span><span id="ovAvgSpeed">35.2 km/h</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div><!-- /ov-top-grid -->
+
+                    <!-- Bottom: System Status | Motor Control | Quick Settings -->
+                    <div class="ov-bottom-grid">
+
+                        <!-- System Status Panel -->
+                        <div class="ov-panel">
+                            <div class="ov-panel-head">
+                                <span class="ov-ph-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                        fill="none" stroke="#00bfff" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" viewBox="0 0 24 24">
+                                        <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                                        <line x1="12" y1="2" x2="12" y2="12" />
+                                    </svg></span>
+                                System Status
+                            </div>
+                            <div class="ov-sys-grid">
+                                <div class="ov-sys-item">
+                                    <span class="ov-sys-lbl"><svg xmlns="http://www.w3.org/2000/svg" width="16"
+                                            height="16" fill="none" stroke="#00ff00" stroke-width="2"
+                                            stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                            <rect x="4" y="4" width="16" height="16" rx="2" ry="2" />
+                                            <rect x="9" y="9" width="6" height="6" />
+                                            <line x1="9" y1="1" x2="9" y2="4" />
+                                            <line x1="15" y1="1" x2="15" y2="4" />
+                                            <line x1="9" y1="20" x2="9" y2="23" />
+                                            <line x1="15" y1="20" x2="15" y2="23" />
+                                            <line x1="20" y1="9" x2="23" y2="9" />
+                                            <line x1="20" y1="14" x2="23" y2="14" />
+                                            <line x1="1" y1="9" x2="4" y2="9" />
+                                            <line x1="1" y1="14" x2="4" y2="14" />
+                                        </svg> Controller</span>
+                                    <span class="ov-sys-val success" id="ovSysController">Online</span>
+                                </div>
+                                <div class="ov-sys-item">
+                                    <span class="ov-sys-lbl"><svg xmlns="http://www.w3.org/2000/svg" width="16"
+                                            height="16" fill="none" stroke="#00ff00" stroke-width="2"
+                                            stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                            <circle cx="12" cy="12" r="10" />
+                                            <path
+                                                d="M14.31 8l5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16L3.95 6.06M14.31 16H2.83M16.62 12l-5.74 9.94" />
+                                        </svg> Motor</span>
+                                    <span class="ov-sys-val success" id="ovSysMotor">Running</span>
+                                </div>
+                                <div class="ov-sys-item">
+                                    <span class="ov-sys-lbl"><svg xmlns="http://www.w3.org/2000/svg" width="16"
+                                            height="16" fill="none" stroke="#00ff00" stroke-width="2"
+                                            stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                            <circle cx="12" cy="12" r="3" />
+                                            <path
+                                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                                        </svg> CAN Bus</span>
+                                    <span class="ov-sys-val success" id="ovSysCan">Active</span>
+                                </div>
+                                <div class="ov-sys-item">
+                                    <span class="ov-sys-lbl"><svg xmlns="http://www.w3.org/2000/svg" width="16"
+                                            height="16" fill="none" stroke="#00ff00" stroke-width="2"
+                                            stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                            <polyline points="9 12 11 14 15 10" />
+                                        </svg> Fault</span>
+                                    <span class="ov-sys-val success" id="ovSysFault">None</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Motor Control Panel -->
+                        <div class="ov-panel">
+                            <div class="ov-panel-head">
+                                <span class="ov-ph-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                        fill="none" stroke="#94a3b8" stroke-width="2" viewBox="0 0 24 24">
+                                        <circle cx="12" cy="12" r="10" />
+                                        <polygon points="10 8 16 12 10 16 10 8" />
+                                    </svg></span>
+                                Motor control
+                            </div>
+                            <div class="ov-ctrl-body">
+                                <div class="ctrl-row buttons" style="height: 36px; margin-bottom: 8px; width: 100%;">
+                                    <button id="btnEnable" class="btn-modern btn-green admin-only" style="height: 100%; border-radius: 8px;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none"
+                                            stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <polygon points="5 3 19 12 5 21 5 3" />
+                                        </svg> Start
+                                    </button>
+                                    <button id="btnDisable" class="btn-modern btn-red admin-only" style="height: 100%; border-radius: 8px;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none"
+                                            stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <rect x="3" y="3" width="18" height="18" rx="2" />
+                                        </svg> Stop
+                                    </button>
+                                    <button id="btnSuspend" class="btn-modern btn-secondary admin-only" style="height: 100%; border-radius: 8px;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none"
+                                            stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <circle cx="12" cy="12" r="10" />
+                                            <line x1="10" y1="15" x2="10" y2="9" />
+                                            <line x1="14" y1="15" x2="14" y2="9" />
+                                        </svg> Tune Mode
+                                    </button>
+                                    <button id="btnBrake" class="btn-modern btn-warning admin-only" style="height: 100%; border-radius: 8px;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none"
+                                            stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <circle cx="12" cy="12" r="10" />
+                                            <line x1="12" y1="8" x2="12" y2="12" />
+                                            <line x1="12" y1="16" x2="12.01" y2="16" />
+                                        </svg> Brake
+                                    </button>
+                                </div>
+                                <div class="ov-dir-indicators admin-only" style="margin-bottom: 8px;">
+                                    <div class="ctrl-group">
+                                        <div class="toggle-group indicators" style="width: 100%; height: 36px; box-sizing: border-box; background: #0f172a; padding: 4px; border-radius: 8px; border: 1px solid #1e293b;">
+                                            <button id="indReverse" class="toggle-btn" data-dir="1" style="font-weight: 500; font-size: 13px;">
+                                                &larr; Reverse
+                                            </button>
+                                            <button id="indForward" class="toggle-btn active" data-dir="0" style="font-weight: 600; font-size: 13px;">
+                                                Forward &rarr;
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="drive-mode-container" style="margin-bottom: 12px;">
+                                    <div class="toggle-group" style="width: 100%; height: 36px; box-sizing: border-box; background: #0f172a; padding: 4px; border-radius: 8px; border: 1px solid #1e293b;">
+                                        <button id="btnModeEco" class="mode-btn toggle-btn" data-mode="0" style="font-weight: 600; font-size: 13px;">Eco</button>
+                                        <button id="btnModeNormal" class="mode-btn toggle-btn active" data-mode="1" style="font-weight: 600; font-size: 13px;">Normal</button>
+                                        <button id="btnModeSport" class="mode-btn toggle-btn" data-mode="2" style="font-weight: 600; font-size: 13px;">Sport</button>
+                                    </div>
+                                </div>
+                                <div class="vesc-motor-inputs admin-only" style="display: flex; flex-direction: column; gap: 8px;">
+                                    <div class="vesc-input-row" style="display: flex; gap: 8px; align-items: center; height: 36px;">
+                                        <div style="width: 36px; height: 36px; background: #1e293b; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: bold; font-style: italic; font-size: 14px;">D</div>
+                                        <div style="flex: 1; height: 36px; background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; display: flex; align-items: center; padding-right: 12px; box-sizing: border-box;">
+                                            <input type="number" id="valDuty" class="modern-input" value="0.00" step="0.01" style="flex: 1; height: 100%; padding: 0 8px 0 12px; background: transparent; border: none; color: #fff; text-align: right; font-weight: bold; font-size: 14px; outline: none; -moz-appearance: textfield;">
+                                            <span style="color: #64748b; font-size: 12px; pointer-events: none;">%</span>
+                                        </div>
+                                        <button id="playDuty" class="btn-modern btn-play" style="width: 36px; height: 36px; padding: 0; background: #1e293b; border-radius: 8px; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="#94a3b8" stroke-width="1.5" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="vesc-input-row" style="display: flex; gap: 8px; align-items: center; height: 36px;">
+                                        <div style="width: 36px; height: 36px; background: #1e293b; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: bold; font-style: italic; font-size: 14px;">ω</div>
+                                        <div style="flex: 1; height: 36px; background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; display: flex; align-items: center; padding-right: 12px; box-sizing: border-box;">
+                                            <input type="number" id="valRpm" class="modern-input" value="0" step="100" style="flex: 1; height: 100%; padding: 0 8px 0 12px; background: transparent; border: none; color: #fff; text-align: right; font-weight: bold; font-size: 14px; outline: none; -moz-appearance: textfield;">
+                                            <span style="color: #64748b; font-size: 12px; pointer-events: none;">RPM</span>
+                                        </div>
+                                        <button id="playRpm" class="btn-modern btn-play" style="width: 36px; height: 36px; padding: 0; background: #1e293b; border-radius: 8px; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="#94a3b8" stroke-width="1.5" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="vesc-input-row" style="display: flex; gap: 8px; align-items: center; height: 36px;">
+                                        <div style="width: 36px; height: 36px; background: #1e293b; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: bold; font-style: italic; font-size: 14px;">I</div>
+                                        <div style="flex: 1; height: 36px; background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; display: flex; align-items: center; padding-right: 12px; box-sizing: border-box;">
+                                            <input type="number" id="valCurrent" class="modern-input" value="0.00" step="1.0" style="flex: 1; height: 100%; padding: 0 8px 0 12px; background: transparent; border: none; color: #fff; text-align: right; font-weight: bold; font-size: 14px; outline: none; -moz-appearance: textfield;">
+                                            <span style="color: #64748b; font-size: 12px; pointer-events: none;">A</span>
+                                        </div>
+                                        <button id="playCurrent" class="btn-modern btn-play" style="width: 36px; height: 36px; padding: 0; background: #1e293b; border-radius: 8px; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="#94a3b8" stroke-width="1.5" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Settings Panel -->
+                        <div class="ov-panel">
+                            <div class="ov-panel-head">
+                                <span class="ov-ph-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                        fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <circle cx="12" cy="12" r="3" />
+                                        <path
+                                            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                                    </svg></span>
+                                Quick Settings
+                            </div>
+                            <div class="ov-qs-body qs-grid">
+                                <div class="qs-item">
+                                    <span class="qs-item-label">Current Limit</span>
+                                    <div class="qs-input-wrap">
+                                        <input type="number" id="qsCurrentLimit" value="30.1" step="0.1" min="0"
+                                            max="100">
+                                        <span>A</span>
+                                    </div>
+                                </div>
+                                <div class="qs-item">
+                                    <span class="qs-item-label">RPM Limit</span>
+                                    <div class="qs-input-wrap">
+                                        <input type="number" id="qsRPMLimit" value="5000" step="100" min="0"
+                                            max="10000">
+                                        <span>RPM</span>
+                                    </div>
+                                </div>
+                                <div class="qs-item">
+                                    <span class="qs-item-label">PWM Frequency</span>
+                                    <div class="qs-input-wrap">
+                                        <input type="number" id="qsPWMFreq" value="20" step="1" min="1" max="50">
+                                        <span>kHz</span>
+                                    </div>
+                                </div>
+                                <div class="qs-item">
+                                    <span class="qs-item-label">Throttle Limit</span>
+                                    <div class="qs-input-wrap">
+                                        <input type="number" id="qsThrottleLimit" value="100" step="1" min="0"
+                                            max="100">
+                                        <span>%</span>
+                                    </div>
+                                </div>
+                                <div class="qs-item">
+                                    <span class="qs-item-label">Min Voltage</span>
+                                    <div class="qs-input-wrap">
+                                        <input type="number" id="qsMinVoltage" value="47.8" step="0.1" min="0"
+                                            max="100">
+                                        <span>V</span>
+                                    </div>
+                                </div>
+                                <div class="qs-item">
+                                    <span class="qs-item-label">Max Voltage</span>
+                                    <div class="qs-input-wrap">
+                                        <input type="number" id="qsMaxVoltage" value="49.2" step="0.1" min="0"
+                                            max="100">
+                                        <span>V</span>
+                                    </div>
+                                </div>
+                                <button id="btnQuickApply" class="btn-modern btn-blue apply-btn btn-large">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none"
+                                        stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <polyline points="20 6 9 17 4 12" />
+                                    </svg> Apply Changes
+                                </button>
+                            </div>
+                        </div>
+
+                    </div><!-- /ov-bottom-grid -->
+
+                </div><!-- /overviewView -->
+
+                <!-- ============================================================
+                     GAUGE VIEW
+                ============================================================ -->
+                <div id="gaugeView" class="dash-view" style="display:none">
+
+                    <!-- Gauge main body: 4 gauges + right sidebar -->
+                    <div class="gauge-main-layout">
+
+                        <!-- Left: 4 gauges stacked + Quick Info -->
+                        <div class="gauge-left">
+
+                            <section id="gaugePanel" class="gauge-panel active">
+
+                                <!-- Motor Speed -->
+                                <div class="gauge-card">
+                                    <div class="gauge-header">
+                                        <div class="gauge-title" style="color:#00bfff"><span class="icon"
+                                                style="color:#00bfff"><svg xmlns="http://www.w3.org/2000/svg" width="16"
+                                                    height="16" fill="none" stroke="currentColor" stroke-width="2"
+                                                    stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                                                </svg></span> Motor Speed</div>
+                                        <div class="gauge-title-unit">RPM</div>
+                                    </div>
+                                    <div class="gauge-body">
+                                        <div class="gauge-wrap"><canvas id="gaugeRPM"></canvas>
+                                            <div class="gauge-overlay">
+                                                <div class="gauge-value" id="gaugeRPMValue">0</div>
+                                                <div class="gauge-unit">RPM</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="gauge-footer">
+                                        <div class="gauge-footer-box"><span class="box-label">Target</span><strong
+                                                class="box-value" id="gaugeTargetRPMLabel">3500 <span
+                                                    style="color:#94a3b8;font-size:11px;font-weight:normal">RPM</span></strong>
+                                        </div>
+                                        <div class="gauge-footer-box"><span class="box-label">Status</span><strong
+                                                class="box-value" style="color:#00ff00">Running</strong></div>
+                                    </div>
+                                </div>
+
+                                <!-- Battery Voltage -->
+                                <div class="gauge-card">
+                                    <div class="gauge-header">
+                                        <div class="gauge-title" style="color:#00ff00"><span class="icon"
+                                                style="color:#00ff00"><svg xmlns="http://www.w3.org/2000/svg" width="16"
+                                                    height="16" fill="none" stroke="currentColor" stroke-width="2"
+                                                    stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                                    <rect x="1" y="6" width="18" height="12" rx="2" />
+                                                    <line x1="23" y1="13" x2="23" y2="11" />
+                                                </svg></span> Battery Voltage</div>
+                                        <div class="gauge-title-unit">V</div>
+                                    </div>
+                                    <div class="gauge-body">
+                                        <div class="gauge-wrap"><canvas id="gaugeVoltage"></canvas>
+                                            <div class="gauge-overlay">
+                                                <div class="gauge-value" id="gaugeVoltageValue">0.0</div>
+                                                <div class="gauge-unit">V</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="gauge-footer">
+                                        <div class="gauge-footer-box"><span class="box-label">Min</span><strong
+                                                class="box-value" id="gaugeMinVoltLabel">47.8 V</strong></div>
+                                        <div class="gauge-footer-box"><span class="box-label">Max</span><strong
+                                                class="box-value" id="gaugeMaxVoltLabel">49.2 V</strong></div>
+                                    </div>
+                                </div>
+
+                                <!-- Motor Current -->
+                                <div class="gauge-card">
+                                    <div class="gauge-header">
+                                        <div class="gauge-title" style="color:#ffffff"><span class="icon"
+                                                style="color:#ffffff"><svg xmlns="http://www.w3.org/2000/svg" width="16"
+                                                    height="16" fill="none" stroke="currentColor" stroke-width="2"
+                                                    stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                                    <circle cx="12" cy="12" r="10" />
+                                                    <path d="M12 16v-4" />
+                                                    <path d="M12 8h.01" />
+                                                </svg></span> Motor Current</div>
+                                        <div class="gauge-title-unit">A</div>
+                                    </div>
+                                    <div class="gauge-body">
+                                        <div class="gauge-wrap"><canvas id="gaugeCurrent"></canvas>
+                                            <div class="gauge-overlay">
+                                                <div class="gauge-value" id="gaugeCurrentValue">0.0</div>
+                                                <div class="gauge-unit">A</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="gauge-footer">
+                                        <div class="gauge-footer-box"><span class="box-label">Limit</span><strong
+                                                class="box-value" id="gaugeCurrentLimitLabel">30 A</strong></div>
+                                        <div class="gauge-footer-box"><span class="box-label">Status</span><strong
+                                                class="box-value" style="color:#00ff00">Normal</strong></div>
+                                    </div>
+                                </div>
+
+                                <!-- Duty Cycle -->
+                                <div class="gauge-card">
+                                    <div class="gauge-header">
+                                        <div class="gauge-title" style="color:#00bfff"><span class="icon"
+                                                style="color:#00bfff"><svg xmlns="http://www.w3.org/2000/svg" width="16"
+                                                    height="16" fill="none" stroke="currentColor" stroke-width="2"
+                                                    stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                                    <line x1="19" y1="5" x2="5" y2="19" />
+                                                    <circle cx="6.5" cy="6.5" r="2.5" />
+                                                    <circle cx="17.5" cy="17.5" r="2.5" />
+                                                </svg></span> Duty Cycle</div>
+                                        <div class="gauge-title-unit">%</div>
+                                    </div>
+                                    <div class="gauge-body">
+                                        <div class="gauge-wrap"><canvas id="gaugeDuty"></canvas>
+                                            <div class="gauge-overlay">
+                                                <div class="gauge-value" id="gaugeDutyValue">0</div>
+                                                <div class="gauge-unit">%</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="gauge-footer">
+                                        <div class="gauge-footer-box"><span class="box-label">PWM Freq</span><strong
+                                                class="box-value" id="gaugePWMFreqLabel">20 kHz</strong></div>
+                                        <div class="gauge-footer-box"><span class="box-label">Mode</span><strong
+                                                class="box-value" style="color:#00bfff">Speed</strong></div>
+                                    </div>
+                                </div>
+
+                            </section><!-- /gaugePanel -->
+
+                            <!-- Quick Info bar -->
+                            <div class="ov-panel gv-quick-info">
+                                <div class="ov-panel-head">Quick Info</div>
+                                <div class="qi-grid">
+                                    <div class="qi-item">
+                                        <div class="qi-icon qi-temp"><svg xmlns="http://www.w3.org/2000/svg" width="18"
+                                                height="18" fill="none" stroke="currentColor" stroke-width="2"
+                                                viewBox="0 0 24 24">
+                                                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+                                            </svg></div>
+                                        <div class="qi-data">
+                                            <div class="qi-val" id="qiTemp">36.2 °C</div>
+                                            <div class="qi-label">Motor Temp</div>
+                                        </div>
+                                    </div>
+                                    <div class="qi-item">
+                                        <div class="qi-icon qi-mos"><svg xmlns="http://www.w3.org/2000/svg" width="18"
+                                                height="18" fill="none" stroke="currentColor" stroke-width="2"
+                                                viewBox="0 0 24 24">
+                                                <rect x="4" y="4" width="16" height="16" rx="2" />
+                                                <rect x="9" y="9" width="6" height="6" />
+                                                <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3" />
+                                            </svg></div>
+                                        <div class="qi-data">
+                                            <div class="qi-val" id="qiMosTemp">42 °C</div>
+                                            <div class="qi-label">MOSFET Temp</div>
+                                        </div>
+                                    </div>
+                                    <div class="qi-item">
+                                        <div class="qi-icon qi-amb"><svg xmlns="http://www.w3.org/2000/svg" width="18"
+                                                height="18" fill="none" stroke="currentColor" stroke-width="2"
+                                                viewBox="0 0 24 24">
+                                                <path
+                                                    d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
+                                            </svg></div>
+                                        <div class="qi-data">
+                                            <div class="qi-val" id="qiAmbTemp">30 °C</div>
+                                            <div class="qi-label">Ambient Temp</div>
+                                        </div>
+                                    </div>
+                                    <div class="qi-item">
+                                        <div class="qi-icon qi-volt"><svg xmlns="http://www.w3.org/2000/svg" width="18"
+                                                height="18" fill="none" stroke="currentColor" stroke-width="2"
+                                                viewBox="0 0 24 24">
+                                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                            </svg></div>
+                                        <div class="qi-data">
+                                            <div class="qi-val" id="qiVoltage">48.6 V</div>
+                                            <div class="qi-label">Bus Voltage</div>
+                                        </div>
+                                    </div>
+                                    <div class="qi-item">
+                                        <div class="qi-icon qi-fault"><svg xmlns="http://www.w3.org/2000/svg" width="18"
+                                                height="18" fill="none" stroke="currentColor" stroke-width="2"
+                                                viewBox="0 0 24 24">
+                                                <path
+                                                    d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                                                <line x1="12" y1="9" x2="12" y2="13" />
+                                                <line x1="12" y1="17" x2="12.01" y2="17" />
+                                            </svg></div>
+                                        <div class="qi-data">
+                                            <div class="qi-val success" id="qiFault">None</div>
+                                            <div class="qi-label">Fault Code</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div><!-- /gauge-left -->
+
+                        <!-- Right sidebar: Quick Settings + Motor Control -->
+                        <div class="gauge-right">
+
+                            <!-- Quick Settings -->
+                            <div class="ov-panel">
+                                <div class="ov-panel-head">
+                                    <span class="ov-ph-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14"
+                                            height="14" fill="none" stroke="currentColor" stroke-width="2"
+                                            viewBox="0 0 24 24">
+                                            <circle cx="12" cy="12" r="3" />
+                                            <path
+                                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                                        </svg></span>
+                                    Quick Settings
+                                </div>
+                                <div class="ov-qs-body">
+                                    <div class="qs-row"><span class="qs-label">Current Limit</span>
+                                        <div class="modern-input-wrap"><input type="number" value="30" step="1" min="0"
+                                                max="100"><span>A</span></div>
+                                    </div>
+                                    <div class="qs-row"><span class="qs-label">RPM Limit</span>
+                                        <div class="modern-input-wrap"><input type="number" value="5000" step="100"
+                                                min="0" max="10000"><span>RPM</span></div>
+                                    </div>
+                                    <div class="qs-row"><span class="qs-label">PWM Frequency</span>
+                                        <div class="modern-input-wrap"><input type="number" value="20" step="1" min="1"
+                                                max="50"><span>kHz</span></div>
+                                    </div>
+                                    <div class="qs-row"><span class="qs-label">Throttle Limit</span>
+                                        <div class="modern-input-wrap"><input type="number" value="100" step="1" min="0"
+                                                max="100"><span>%</span></div>
+                                    </div>
+                                    <div class="qs-row"><span class="qs-label">Min Voltage</span>
+                                        <div class="modern-input-wrap"><input type="number" value="47.7" step="0.1"
+                                                min="0" max="100"><span>V</span></div>
+                                    </div>
+                                    <div class="qs-row"><span class="qs-label">Max Voltage</span>
+                                        <div class="modern-input-wrap"><input type="number" value="49.2" step="0.1"
+                                                min="0" max="100"><span>V</span></div>
+                                    </div>
+                                    <button class="btn-modern btn-blue apply-btn btn-gauge-large">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none"
+                                            stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <polyline points="20 6 9 17 4 12" />
+                                        </svg> Apply Changes
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Motor Control -->
+                            <div class="ov-panel">
+                                <div class="ov-panel-head">
+                                    <span class="ov-ph-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14"
+                                            height="14" fill="none" stroke="currentColor" stroke-width="2"
+                                            viewBox="0 0 24 24">
+                                            <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                                            <line x1="12" y1="2" x2="12" y2="12" />
+                                        </svg></span>
+                                    Motor Control
+                                </div>
+                                <div class="ov-ctrl-body">
+                                    <div class="ctrl-row buttons">
+                                        <button class="btn-modern btn-green admin-only">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none"
+                                                stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <polygon points="5 3 19 12 5 21 5 3" />
+                                            </svg> Start
+                                        </button>
+                                        <button class="btn-modern btn-red admin-only">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none"
+                                                stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <rect x="3" y="3" width="18" height="18" rx="2" />
+                                            </svg> Stop
+                                        </button>
+                                        <button class="btn-modern btn-warning admin-only">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none"
+                                                stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <circle cx="12" cy="12" r="10" />
+                                                <line x1="12" y1="8" x2="12" y2="12" />
+                                                <line x1="12" y1="16" x2="12.01" y2="16" />
+                                            </svg> Brake
+                                        </button>
+                                    </div>
+                                    <div class="ctrl-group">
+                                        <label>Direction</label>
+                                        <div class="toggle-group">
+                                            <button class="toggle-btn admin-only">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+                                                    fill="none" stroke="currentColor" stroke-width="2"
+                                                    viewBox="0 0 24 24">
+                                                    <line x1="19" y1="12" x2="5" y2="12" />
+                                                    <polyline points="12 19 5 12 12 5" />
+                                                </svg> Reverse
+                                            </button>
+                                            <button class="toggle-btn active admin-only">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+                                                    fill="none" stroke="currentColor" stroke-width="2"
+                                                    viewBox="0 0 24 24">
+                                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                                    <polyline points="12 5 19 12 12 19" />
+                                                </svg> Forward
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="ctrl-group">
+                                        <div class="throttle-header"><label>Throttle</label><span
+                                                class="duty-label">62%</span></div>
+                                        <input type="range" min="0" max="100" value="62"
+                                            class="modern-slider duty-slider admin-only">
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div><!-- /gauge-right -->
+
+                    </div><!-- /gauge-main-layout -->
+
+                </div><!-- /gaugeView -->
+
+                <!-- ============================================================
+                     MOBILE HUD VIEW (Compact Single-Column Line-by-Line HUD)
+                ============================================================ -->
+                <!-- ============================================================
+                     MOBILE HUD VIEW (Matching Image 1 & Image 2 Design)
+                ============================================================ -->
+                <div id="mobileHudView" class="dash-view mobile-hud-container" style="display:none">
+
+                    <!-- Mobile Topbar Info -->
+                    <div class="hud-top-bar">
+                        <div class="hud-top-conn">
+                            <span id="hudConnDot" class="status-dot offline"></span>
+                            <span id="hudConnText">Disconnected</span>
+                        </div>
+                        <div class="hud-top-info">
+                            <span id="hudIpAddress">192.168.4.1</span>
+                            <span id="hudClock">00:47</span>
+                        </div>
+                    </div>
+
+                    <!-- Speedometer Arc Hero Display -->
+                    <div class="hud-hero-arc-wrap">
+                        <div class="hud-arc-container">
+                            <svg viewBox="0 0 200 160" class="hud-arc-svg">
+                                <path d="M 30 140 A 75 75 0 1 1 170 140" fill="none" stroke="rgba(255,255,255,0.1)"
+                                    stroke-width="12" stroke-linecap="round" />
+                                <path id="hudArcActive" d="M 30 140 A 75 75 0 1 1 170 140" fill="none" stroke="#38bdf8"
+                                    stroke-width="12" stroke-linecap="round" stroke-dasharray="320"
+                                    stroke-dashoffset="320" />
+                                <circle id="hudArcKnob" cx="100" cy="25" r="6" fill="#38bdf8" />
+                            </svg>
+                            <div class="hud-hero-content">
+                                <div id="hudRpmVal" class="hud-hero-num">0</div>
+                                <div class="hud-hero-unit">RPM</div>
+                                <div id="hudStatePill" class="hud-state-badge idle">Idle</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3 Parameter Cards Row (Battery, Motor Temp, Duty) -->
+                    <div class="hud-stats-row">
+                        <div class="hud-stat-card">
+                            <span id="hudBatteryVal" class="hud-stat-val val-green">82%</span>
+                            <span class="hud-stat-lbl">Battery</span>
+                        </div>
+                        <div class="hud-stat-card">
+                            <span id="hudMotorTempVal" class="hud-stat-val val-white">0.0°C</span>
+                            <span class="hud-stat-lbl">Motor</span>
+                        </div>
+                        <div class="hud-stat-card">
+                            <span id="hudDutyVal" class="hud-stat-val val-purple">0.0%</span>
+                            <span class="hud-stat-lbl">Duty</span>
+                        </div>
+                    </div>
+
+                    <!-- Lower Control Drawer Card -->
+                    <div class="hud-control-drawer">
+                        <div class="hud-drawer-handle"></div>
+                        <div class="hud-btn-row">
+                            <button id="hudBtnStart" class="hud-drawer-btn btn-outline-green admin-only">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none"
+                                    stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <polygon points="5 3 19 12 5 21 5 3" />
+                                </svg>
+                                Start
+                            </button>
+                            <button id="hudBtnStop" class="hud-drawer-btn btn-outline-dark admin-only">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none"
+                                    stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                                </svg>
+                                Stop
+                            </button>
+                        </div>
+                        <div class="hud-btn-row">
+                            <button id="hudBtnReverse" class="hud-drawer-btn btn-outline-dark toggle-btn admin-only">
+                                ← Reverse
+                            </button>
+                            <button id="hudBtnForward" class="hud-drawer-btn btn-orange active toggle-btn admin-only">
+                                Forward →
+                            </button>
+                        </div>
+                        <div class="hud-throttle-group">
+                            <div class="hud-throttle-head">
+                                <span class="hud-throttle-lbl">Throttle</span>
+                                <span id="hudThrottleValueLabel" class="hud-throttle-num duty-label">62%</span>
+                            </div>
+                            <input type="range" id="hudDutySlider" min="0" max="100" value="62"
+                                class="hud-orange-slider duty-slider admin-only">
+                        </div>
+                    </div>
+
+                    <!-- Bottom Mobile Navigation Bar (Image 2) -->
+                    <div class="hud-bottom-nav">
+                        <button class="hud-nav-item active" onclick="GaugePanel.switchTo('hud')">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none"
+                                stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <rect x="3" y="3" width="7" height="9" />
+                                <rect x="14" y="3" width="7" height="5" />
+                                <rect x="14" y="12" width="7" height="9" />
+                                <rect x="3" y="16" width="7" height="5" />
+                            </svg>
+                            <span>Overview</span>
+                        </button>
+                        <button class="hud-nav-item" onclick="GaugePanel.switchTo('gauge')">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none"
+                                stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="10" />
+                                <polyline points="12 6 12 12 16 14" />
+                            </svg>
+                            <span>Gauge</span>
+                        </button>
+                        <button class="hud-nav-item" onclick="GaugePanel.switchTo('overview')">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none"
+                                stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                            </svg>
+                            <span>Status</span>
+                        </button>
+                        <button class="hud-nav-item" onclick="Router.showSetting()">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none"
+                                stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="3" />
+                                <path
+                                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                            </svg>
+                            <span>Settings</span>
+                        </button>
+                    </div>
+
+                </div><!-- /mobileHudView -->
+
+            </section><!-- /dashboardPage -->
+
+            <!-- ==========================================================
+                        REALTIME PAGE
+=========================================================== -->
+
+            <section id="realtimePage" class="page">
+
+                <!-- ================= Top Tabs ================= -->
+
+                <header class="vesc-tabs">
+                    <button class="vesc-tab-btn tab active">
+                        Xe
+                    </button>
+                    <button class="vesc-tab-btn tab">
+                        Pin
+                    </button>
+                    <button class="vesc-tab-btn tab">
+                        Motor
+                    </button>
+                    <button class="vesc-tab-btn tab">
+                        Controller
+                    </button>
+                    <button class="vesc-tab-btn tab">
+                        Rotor Position
+                    </button>
+                </header>
+
+
+                <!-- ================= Chart (toàn màn hình) ================= -->
+
+                <section class="chart-panel">
+
+
+
+                    <div class="chart-toolbar">
+                        <div class="chart-buttons" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button id="btnPause" class="btn chart-btn btn-warning">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                                Pause
+                            </button>
+                            <button id="btnClear" class="btn chart-btn">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                Clear
+                            </button>
+                            <button id="btnPNG" class="btn chart-btn">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Export PNG
+                            </button>
+                            <button id="btnResetZoom" class="btn chart-btn">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+                                Reset Zoom
+                            </button>
+                            <button id="btnSplitView" class="btn chart-btn">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="12" y1="3" x2="12" y2="21"></line></svg>
+                                Split View
+                            </button>
+                        </div>
+
+                        <div id="channelSelector" class="channel-selector"></div>
+
+                    </div>
+
+                    <div id="realtimeChart"></div>
+
+                    <div id="chartGrid" class="chart-grid"></div>
+
+                </section>
+
+            </section>
+            <!-- ==========================================================
+                        BMS DATA PAGE
+=========================================================== -->
+
+            <section id="bmsPage" class="page">
+
+                <!-- ================= Header ================= -->
+
+                <header class="bms-header">
+
+                    <div class="bms-title">
+
+                        <h2>🔋 Murata EV BMS</h2>
+
+                        <span id="bmsUptime">00:00:00</span>
+
+                    </div>
+
+                    <div class="bms-chips">
+
+                        <span class="bms-chip">Power
+
+                            <strong id="bmsPower" class="chip-ok">ON</strong>
+
+                        </span>
+
+                        <span class="bms-chip">System
+
+                            <strong id="bmsSystemStatus" class="chip-ok">OK</strong>
+
+                        </span>
+
+                        <span class="bms-chip">Battery
+
+                            <strong id="bmsBatteryState" class="chip-ok">Awake</strong>
+
+                        </span>
+
+                    </div>
+
+                </header>
+
+                <!-- ================= Big Stats ================= -->
+
+                <section class="bms-main-stats">
+
+                    <div class="bms-big-stat">
+
+                        <div class="bms-big-value">
+
+                            <span id="bmsTotalVoltage">0.00</span><sup>V</sup>
+
+                        </div>
+
+                        <div class="bms-big-label">TOTAL VOLTAGE</div>
+
+                    </div>
+
+                    <div class="bms-big-stat">
+
+                        <div class="bms-big-value">
+
+                            <span id="bmsTotalCurrent">0.00</span><sup>A</sup>
+
+                        </div>
+
+                        <div class="bms-big-label">CURRENT</div>
+
+                    </div>
+
+                </section>
+
+                <!-- ================= Sub Stats ================= -->
+
+                <section class="bms-sub-stats">
+
+                    <div class="group-row">
+
+                        <span>Power</span>
+
+                        <strong id="bmsPowerW">0.0 W</strong>
+
+                    </div>
+
+                    <div class="group-row">
+
+                        <span>SOC</span>
+
+                        <strong id="bmsSOC">0 %</strong>
+
+                    </div>
+
+                    <div class="group-row">
+
+                        <span>Remain</span>
+
+                        <strong id="bmsRemainAh">0.0 Ah</strong>
+
+                    </div>
+
+                    <div class="group-row">
+
+                        <span>Volt Diff</span>
+
+                        <strong id="bmsVoltDiff">0.000 V</strong>
+
+                    </div>
+
+                </section>
+
+                <!-- ================= Battery Packs ================= -->
+
+                <section class="bms-packs-panel">
+
+                    <h3 class="group-title">Battery Packs</h3>
+
+                    <div id="bmsPackList" class="bms-pack-list">
+
+                        <div class="bms-pack-row" data-pack="1">
+
+                            <div class="bms-pack-id">01</div>
+
+                            <div class="bms-pack-voltage" id="pack1Voltage">0.00<span>V</span></div>
+
+                            <div class="bms-pack-meta">
+
+                                <span>Temp: <strong id="pack1Temp">0°C</strong></span>
+
+                                <span>Error: <strong id="pack1Error">0x00</strong></span>
+
+                            </div>
+
+                            <div class="bms-pack-status offline" id="pack1Status">OFFLINE</div>
+
+                        </div>
+
+                        <div class="bms-pack-row" data-pack="2">
+
+                            <div class="bms-pack-id">02</div>
+
+                            <div class="bms-pack-voltage" id="pack2Voltage">0.00<span>V</span></div>
+
+                            <div class="bms-pack-meta">
+
+                                <span>Temp: <strong id="pack2Temp">0°C</strong></span>
+
+                                <span>Error: <strong id="pack2Error">0x00</strong></span>
+
+                            </div>
+
+                            <div class="bms-pack-status offline" id="pack2Status">OFFLINE</div>
+
+                        </div>
+
+                        <div class="bms-pack-row" data-pack="3">
+
+                            <div class="bms-pack-id">03</div>
+
+                            <div class="bms-pack-voltage" id="pack3Voltage">0.00<span>V</span></div>
+
+                            <div class="bms-pack-meta">
+
+                                <span>Temp: <strong id="pack3Temp">0°C</strong></span>
+
+                                <span>Error: <strong id="pack3Error">0x00</strong></span>
+
+                            </div>
+
+                            <div class="bms-pack-status offline" id="pack3Status">OFFLINE</div>
+
+                        </div>
+
+                        <div class="bms-pack-row" data-pack="4">
+
+                            <div class="bms-pack-id">04</div>
+
+                            <div class="bms-pack-voltage" id="pack4Voltage">0.00<span>V</span></div>
+
+                            <div class="bms-pack-meta">
+
+                                <span>Temp: <strong id="pack4Temp">0°C</strong></span>
+
+                                <span>Error: <strong id="pack4Error">0x00</strong></span>
+
+                            </div>
+
+                            <div class="bms-pack-status offline" id="pack4Status">OFFLINE</div>
+
+                        </div>
+
+                        <div class="bms-pack-row" data-pack="5">
+
+                            <div class="bms-pack-id">05</div>
+
+                            <div class="bms-pack-voltage" id="pack5Voltage">0.00<span>V</span></div>
+
+                            <div class="bms-pack-meta">
+
+                                <span>Temp: <strong id="pack5Temp">0°C</strong></span>
+
+                                <span>Error: <strong id="pack5Error">0x00</strong></span>
+
+                            </div>
+
+                            <div class="bms-pack-status offline" id="pack5Status">OFFLINE</div>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <!-- ================= Control ================= -->
+
+                <section class="bms-control-panel">
+
+                    <h3 class="group-title">🕹️ Control</h3>
+
+                    <div class="bms-toggle-row">
+
+                        <div class="bms-toggle-info">
+
+                            <span class="bms-toggle-title">Main Relay</span>
+
+                            <span class="bms-toggle-desc">OFF cuts power to load</span>
+
+                        </div>
+
+                        <label class="bms-switch">
+                            <input type="checkbox" id="bmsMainRelay" disabled>
+                            <span class="bms-slider"></span>
+                        </label>
+
+                    </div>
+
+                    <div class="bms-toggle-row">
+
+                        <div class="bms-toggle-info">
+
+                            <span class="bms-toggle-title">Slaves Active</span>
+
+                            <span class="bms-toggle-desc">OFF → slaves sleep after 5s</span>
+
+                        </div>
+
+                        <label class="bms-switch">
+                            <input type="checkbox" id="bmsSlavesActive" disabled>
+                            <span class="bms-slider"></span>
+                        </label>
+
+                    </div>
+
+                </section>
+
+            </section>
+            <!-- ==========================================================
+                        CAN MONITOR PAGE
+=========================================================== -->
+
+            <section id="canPage" class="page">
+
+                <div class="can-toolbar">
+
+                    <button id="btnClearCAN" class="btn btn-secondary">
+
+                        Clear
+
+                    </button>
+
+                    <button id="btnPauseCAN" class="btn btn-warning">
+
+                        Pause
+
+                    </button>
+
+                    <input id="canSearch" class="form-control" placeholder="Filter CAN ID">
+
+                </div>
+
+                <table id="canTable" class="table table-dark table-hover table-striped">
+
+                    <thead>
+
+                        <tr>
+
+                            <th style="width:120px">Time</th>
+
+                            <th style="width:90px">CAN ID</th>
+
+                            <th style="width:180px">Name</th>
+
+                            <th style="width:60px">DLC</th>
+
+                            <th>Raw Data</th>
+
+                            <th>Decoded</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="canTableBody">
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <!-- ==========================================================
+                        PID PAGE
+=========================================================== -->
+
+            <section id="pidPage" class="page">
+
+                <div class="page-header">
+
+                    <h2>PID Tuning</h2>
+
+                </div>
+
+                <div class="pid-grid">
+
+                    <div class="pid-card">
+
+                        <label>Kp</label>
+
+                        <input id="kpInput" type="number" class="form-control" step="0.01">
+
+                    </div>
+
+                    <div class="pid-card">
+
+                        <label>Ki</label>
+
+                        <input id="kiInput" type="number" class="form-control" step="0.01">
+
+                    </div>
+
+                    <div class="pid-card">
+
+                        <label>Kd</label>
+
+                        <input id="kdInput" type="number" class="form-control" step="0.01">
+
+                    </div>
+
+                </div>
+
+                <section class="control-panel">
+
+                    <div class="control-buttons">
+
+                        <button id="btnWritePID" class="btn btn-success">
+
+                            WRITE
+
+                        </button>
+
+                        <button id="btnReadPID" class="btn btn-primary">
+
+                            READ
+
+                        </button>
+
+                        <button id="btnResetPID" class="btn btn-danger">
+
+                            RESET
+
+                        </button>
+
+                    </div>
+
+                </section>
+
+            </section>
+
+            <!-- ==========================================================
+                        LOGGER PAGE
+=========================================================== -->
+
+            <section id="loggerPage" class="page">
+
+                <div class="page-header">
+
+                    <h2>Data Logger</h2>
+
+                </div>
+
+                <section class="control-panel">
+
+                    <div class="control-buttons">
+
+                        <button id="btnStartLog" class="btn btn-success">
+
+                            Start Logging
+
+                        </button>
+
+                        <button id="btnStopLog" class="btn btn-warning">
+
+                            Stop Logging
+
+                        </button>
+
+                        <button id="btnClearLog" class="btn btn-danger">
+
+                            Clear Log
+
+                        </button>
+
+                        <button id="btnExportCSV" class="btn btn-primary">
+
+                            Export CSV
+
+                        </button>
+
+                        <span id="logCounter">
+
+                            0 Samples
+                        </span>
+
+                    </div>
+
+                </section>
+
+                <div class="table-panel">
+
+                    <table class="table table-dark table-hover">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Time</th>
+
+                                <th>RPM</th>
+
+                                <th>Current</th>
+
+                                <th>Voltage</th>
+
+                                <th>Temperature</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="loggerTable">
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <!-- ==========================================================
+                        SETTINGS PAGE
+=========================================================== -->
+
+            <section id="settingPage" class="page">
+                <div id="motorSoftLimitsSection" class="admin-only" style="margin-top: 0;">
+                    <div class="vesc-tabs">
+                        <button class="vesc-tab-btn active" data-target="tab-current">Current</button>
+                        <button class="vesc-tab-btn" data-target="tab-voltage">Voltage</button>
+                        <button class="vesc-tab-btn" data-target="tab-rpm">RPM</button>
+                        <button class="vesc-tab-btn" data-target="tab-temp">Temperature</button>
+                        <button class="vesc-tab-btn" data-target="tab-advanced">Advanced</button>
+                    </div>
+
+                    <div class="vesc-tab-content active" id="tab-current">
+                        <div class="settings-grid">
+                            <div class="setting-item">
+                                <label>Forward Current Max (A)</label>
+                                <input id="limForward" type="number" step="1" min="0" max="150" class="form-control" value="40">
+                            </div>
+                            <div class="setting-item">
+                                <label>Reverse Current Max (A)</label>
+                                <input id="limReverse" type="number" step="1" min="0" max="150" class="form-control" value="15">
+                            </div>
+                            <div class="setting-item">
+                                <label>Brake Current Max (A)</label>
+                                <input id="limBrake" type="number" step="1" min="0" max="150" class="form-control" value="20">
+                            </div>
+                            <div class="setting-item">
+                                <label>Acceleration Slew (A/s)</label>
+                                <input id="limSlew" type="number" step="1" min="0" max="500" class="form-control" value="60">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vesc-tab-content" id="tab-voltage">
+                        <div class="settings-grid">
+                            <div class="setting-item">
+                                <label>Battery Voltage Alarm (V)</label>
+                                <input id="limVAlarm" type="number" step="0.1" min="0" max="100" class="form-control" value="45.0">
+                            </div>
+                            <div class="setting-item">
+                                <label>Battery Voltage Cutoff Start (V)</label>
+                                <input id="limVStart" type="number" step="0.1" min="0" max="100" class="form-control" value="42.0">
+                            </div>
+                            <div class="setting-item">
+                                <label>Battery Voltage Cutoff End (V)</label>
+                                <input id="limVEnd" type="number" step="0.1" min="0" max="100" class="form-control" value="39.0">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vesc-tab-content" id="tab-rpm">
+                        <div class="settings-grid">
+                            <div class="setting-item">
+                                <label>Max ERPM</label>
+                                <input id="limERPM" type="number" step="1000" min="0" max="150000" class="form-control" value="60000">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vesc-tab-content" id="tab-temp">
+                        <div class="settings-grid">
+                            <div class="setting-item">
+                                <label>Motor Temp Alarm (°C)</label>
+                                <input id="limTAlarm" type="number" step="1" min="0" max="150" class="form-control" value="65">
+                            </div>
+                            <div class="setting-item">
+                                <label>Motor Temp Cutoff Start (°C)</label>
+                                <input id="limTStart" type="number" step="1" min="0" max="150" class="form-control" value="85">
+                            </div>
+                            <div class="setting-item">
+                                <label>Motor Temp Cutoff End (°C)</label>
+                                <input id="limTEnd" type="number" step="1" min="0" max="150" class="form-control" value="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vesc-tab-content" id="tab-advanced">
+                        <div class="settings-grid">
+                            <div class="setting-item">
+                                <label>Minimum Input Voltage (V)</label>
+                                <input id="limVMin" type="number" step="0.1" min="0" max="150" class="form-control" value="8.0">
+                            </div>
+                            <div class="setting-item">
+                                <label>Maximum Input Voltage (V)</label>
+                                <input id="limVMax" type="number" step="0.1" min="0" max="150" class="form-control" value="57.0">
+                            </div>
+                            <div class="setting-item">
+                                <label>Minimum Duty Cycle (%)</label>
+                                <input id="limDutyMin" type="number" step="0.1" min="0" max="100" class="form-control" value="0.5">
+                            </div>
+                            <div class="setting-item">
+                                <label>Maximum Duty Cycle (%)</label>
+                                <input id="limDutyMax" type="number" step="0.1" min="0" max="100" class="form-control" value="95.0">
+                            </div>
+                            <div class="setting-item">
+                                <label>Fault Stop Time (ms)</label>
+                                <input id="limFaultT" type="number" step="1" min="0" max="10000" class="form-control" value="500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <section class="control-panel" style="margin-top: 1.5rem; display: flex; gap: 10px; align-items: center;">
+                        <button id="btnSaveMotorLimits" class="btn btn-primary" style="display: flex; align-items: center; gap: 6px;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                            <span>Save Settings</span>
+                        </button>
+                    </section>
+                </div>
+
+            </section>
+
+            <!-- ==========================================================
+                        DIAGNOSTICS PAGE
+            =========================================================== -->
+            <section id="diagnosticPage" class="page">
+
+                <div class="diag-layout">
+                    <!-- Left Column -->
+                    <div class="diag-left">
+
+                        <!-- Panel: Active Faults -->
+                        <div class="diag-panel">
+                            <div class="diag-panel-header">
+                                <h3>ACTIVE FAULTS (VESC & BMS)</h3>
+                                <span class="badge" id="activeFaultCount">0</span>
+                            </div>
+                            <div class="diag-panel-content p-0">
+                                <table class="diag-table">
+                                    <tbody id="activeFaultsList">
+                                        <!-- Will be populated by JS -->
+                                        <tr>
+                                            <td colspan="4" class="text-center"
+                                                style="padding: 20px; color: var(--text-muted);">
+                                                Waiting for data...
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Panel: Fault History -->
+                        <div class="diag-panel mt-4">
+                            <div class="diag-panel-header">
+                                <h3>FAULT HISTORY</h3>
+                                <button id="btnClearFaultHistory" class="btn btn-sm"
+                                    style="background: transparent; border: 1px solid var(--border); color: var(--text-color);">Clear</button>
+                            </div>
+                            <div class="diag-panel-content p-0 table-scroll"
+                                style="max-height: 250px; overflow-y: auto;">
+                                <table class="diag-table">
+                                    <thead>
+                                        <tr>
+                                            <th>TIME</th>
+                                            <th>CODE</th>
+                                            <th>NAME</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="faultHistoryList">
+                                        <!-- Will be populated by JS -->
+                                        <tr>
+                                            <td colspan="3" class="text-center"
+                                                style="padding: 20px; color: var(--text-muted);">
+                                                No faults recorded yet.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Panel: Reference Table -->
+                        <div class="diag-panel mt-4">
+                            <div class="diag-panel-header">
+                                <h3>FAULT CODE REFERENCE (VESC & BMS)</h3>
+                            </div>
+                            <div class="diag-search-box">
+                                <input type="text" id="diagSearchInput" placeholder="Filter by name or description..."
+                                    class="form-control"
+                                    style="background: var(--bg-color); border: 1px solid var(--border); color: #fff;">
+                            </div>
+                            <div class="diag-panel-content p-0 table-scroll">
+                                <table class="diag-table diag-table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>NAME</th>
+                                            <th>MEANING</th>
+                                            <th>TYPE</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="referenceFaultsList">
+                                        <!-- Will be populated by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Right Column -->
+                    <div class="diag-right">
+                        <div class="diag-panel h-100">
+                            <div class="diag-panel-header">
+                                <h3>DETAILS / SNAPSHOT</h3>
+                            </div>
+                            <div class="diag-panel-content" id="diagDetailsContent">
+                                <div class="diag-empty-state">
+                                    SELECT A FAULT TO VIEW DETAILS
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- ==========================================================
+                        JAVASCRIPT
+        =========================================================== -->
+
+        <!-- Libraries -->
+        <script src="/lib/echarts.min.js"></script>
+
+        <!-- Combined App Bundle -->
+        <script src="/js/app.bundle.js"></script>
+
+    <!-- Admin Password Modal -->
+    <div id="adminModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-header-info">
+                    <div class="user-avatar-modal">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3>admin</h3>
+                        <p>Firmware v1.0</p>
+                    </div>
+                </div>
+                <button id="btnCancelModalTop" class="modal-close">×</button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="modal-title">Đổi mật khẩu</div>
+                <div class="modal-group">
+                    <label>Mật khẩu hiện tại</label>
+                    <input id="oldPassword" type="password" placeholder="••••••••">
+                </div>
+                <div class="modal-group">
+                    <label>Mật khẩu mới</label>
+                    <input id="newPassword" type="password" placeholder="••••••••">
+                </div>
+                <div class="modal-group">
+                    <label>Xác nhận mật khẩu mới</label>
+                    <input id="confirmPassword" type="password" placeholder="••••••••">
+                </div>
+                <div id="changePasswordMessage" style="margin-top: 1rem; text-align: center; color: #ff4d4f; font-size: 13px;"></div>
+            </div>
+            
+            <div class="modal-footer">
+                <button id="btnCancelModal" class="btn btn-cancel">Hủy</button>
+                <button id="btnChangePassword" class="btn btn-primary">✓ Cập nhật</button>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

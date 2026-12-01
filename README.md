@@ -180,6 +180,27 @@ idf.py -p COMx flash monitor
 
 Thay `COMx` bằng cổng serial của board.
 
+## CAN + Web dashboard
+
+Project đã được mở rộng thêm một dịch vụ độc lập:
+
+- `TWAI`/CAN reader để nhận frame từ bus CAN
+- Wi-Fi `AP+STA`: phát AP mặc định và có thể đồng thời nối vào Wi-Fi ngoài
+- Webserver tại `http://192.168.4.1/`
+- API JSON tại `http://192.168.4.1/api/can`
+
+Thông tin mặc định:
+
+ - **Wi-Fi AP SSID**: `ESP32-CAN`
+ - **Wi-Fi AP password**: `12345678`
+- **Wi-Fi STA SSID/password**: cấu hình trong `components/can/can.cpp`
+- **CAN pins**: `GPIO21` (TX) và `GPIO22` (RX)
+
+Lưu ý:
+
+- ESP32 cần **CAN transceiver** ngoài, không nối bus CAN trực tiếp vào chân ESP32.
+- Nếu bạn muốn đổi chân CAN hoặc đổi sang `STA`/`AP+STA` với SSID cụ thể, mình có thể chỉnh tiếp.
+
 ## Ghi chú & hướng phát triển
 
 - Mã nguồn giữ cấu hình waveform nội bộ trong `components/waveform` thay vì thêm nhiều trường vào gói LabVIEW. LabVIEW vẫn cung cấp các gains và setpoint.

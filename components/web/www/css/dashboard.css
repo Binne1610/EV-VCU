@@ -1,0 +1,1642 @@
+/*==================================================
+                    TOP BAR
+==================================================*/
+
+.top-bar {
+
+    height: 70px;
+
+    background: var(--panel);
+
+    border-bottom: 1px solid var(--border);
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    padding: 0 25px;
+
+}
+
+.top-bar h1 {
+
+    font-size: 28px;
+
+    font-weight: 600;
+
+}
+
+.top-bar span {
+
+    color: var(--text-secondary);
+
+}
+
+.connection-status {
+
+    display: flex;
+
+    gap: 15px;
+
+}
+
+.connection-status span {
+
+    padding: 8px 14px;
+
+    border-radius: 20px;
+
+    background: #363b41;
+
+    font-size: 14px;
+
+}
+
+.dashboard-page {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 20px;
+
+}
+
+
+/*==================================================
+                    TOP TABS
+==================================================*/
+
+.top-tabs {
+
+    width: 100%;
+
+    flex-shrink: 0;
+
+    display: flex;
+
+    gap: 8px;
+
+    flex-wrap: wrap;
+
+    background: var(--panel);
+
+    border: 1px solid var(--border);
+
+    border-radius: 12px;
+
+    padding: 8px;
+
+}
+
+.tab {
+
+    border: none;
+
+    background: none;
+
+    color: var(--text-secondary);
+
+    padding: 10px 18px;
+
+    border-radius: 8px;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    transition: .2s;
+
+}
+
+.tab:hover {
+
+    background: #343941;
+
+    color: var(--text);
+
+}
+
+.tab.active {
+
+    background: var(--primary);
+
+    color: #fff;
+
+}
+
+
+/*==================================================
+                    CHART PANEL
+==================================================*/
+
+.chart-panel {
+
+    width: 100%;
+
+    background: var(--panel);
+
+    border: 1px solid var(--border);
+
+    border-radius: 12px;
+
+    padding: 20px;
+
+}
+
+
+/*==================================================
+                BOTTOM GRID (Control + Settings)
+==================================================*/
+
+.dashboard-bottom-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    width: 100%;
+}
+
+.admin-panel {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+}
+
+.admin-panel .panel-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.admin-panel .panel-header .icon {
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.admin-panel .panel-header h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin: 0;
+}
+
+.panel-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+}
+
+/* Modern Buttons */
+.btn-modern {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 12px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.btn-modern:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.btn-green {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.btn-green:hover {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: #10b981;
+}
+
+.btn-red {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.btn-red:hover {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: #ef4444;
+}
+
+.btn-green.active {
+    background: rgba(16, 185, 129, 0.25);
+    color: #10b981;
+    border-color: #10b981;
+    box-shadow: inset 0 0 8px rgba(16, 185, 129, 0.2);
+}
+
+.btn-red.active {
+    background: rgba(239, 68, 68, 0.25);
+    color: #ef4444;
+    border-color: #ef4444;
+    box-shadow: inset 0 0 8px rgba(239, 68, 68, 0.2);
+}
+
+.btn-play {
+    transition: transform 0.1s, background 0.1s;
+}
+
+.btn-play:active {
+    transform: scale(0.9);
+    background: #334155 !important;
+}
+
+.btn-warning {
+    background: rgba(245, 158, 11, 0.1);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.btn-warning:hover {
+    background: rgba(245, 158, 11, 0.2);
+    border-color: #f59e0b;
+}
+
+.btn-blue {
+    background: #3b82f6;
+    color: #ffffff;
+    border: 1px solid #3b82f6;
+}
+
+.btn-blue:hover {
+    background: #2563eb;
+    border-color: #2563eb;
+}
+
+.ctrl-row.buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+
+/* Controls */
+.ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ctrl-group>label {
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+.toggle-group {
+    display: flex;
+    background: #1e293b;
+    border-radius: 8px;
+    padding: 4px;
+    height: 40px;
+}
+
+.toggle-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-weight: 600;
+    font-size: 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.toggle-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.toggle-btn.active {
+    background: #0284c7;
+    color: #ffffff;
+}
+
+/* Throttle Slider */
+.throttle-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.throttle-header span {
+    font-weight: 700;
+    color: #f8fafc;
+    font-size: 18px;
+}
+
+.modern-slider {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 10px;
+    border-radius: 5px;
+    background: #1e293b;
+    outline: none;
+}
+
+.modern-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #0ea5e9;
+    border: 4px solid #0f172a;
+    cursor: pointer;
+}
+
+.modern-slider:disabled::-webkit-slider-thumb {
+    background: #64748b;
+    cursor: not-allowed;
+}
+
+/* Settings */
+.setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.setting-row label {
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+.modern-select {
+    background: #1e293b;
+    color: #f1f5f9;
+    border: 1px solid #334155;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+    width: 130px;
+}
+
+.modern-select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.apply-btn {
+    margin-top: 8px;
+    flex-shrink: 0;
+    width: 100%;
+    height: 44px;
+    font-size: 15px;
+}
+
+/* Responsive Design */
+@media(max-width: 900px) {
+    .dashboard-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(max-width: 650px) {
+    .top-tabs {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+}
+
+/* ============================================================
+   DASHBOARD REDESIGN - Page Level
+============================================================ */
+
+#dashboardPage.page.active {
+    overflow: hidden;
+    justify-content: flex-start;
+    gap: 10px;
+}
+
+/* Subheader row */
+.dash-subheader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    padding-bottom: 2px;
+}
+
+.dash-breadcrumb {
+    font-size: 15px;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.dash-view-label {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.dash-refresh {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+/* View container */
+.dash-view {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 10px;
+    overflow: hidden;
+}
+
+/* ============================================================
+   OVERVIEW - Top 4 Cards
+============================================================ */
+
+.ov-top-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.ov-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+    min-height: 0;
+}
+
+/* Colored top border per card type */
+.card-bat {
+    border-top: 2px solid #10b981;
+}
+
+.card-mot {
+    border-top: 2px solid #3b82f6;
+}
+
+.card-ctrl {
+    border-top: 2px solid #a855f7;
+}
+
+.card-trip {
+    border-top: 2px solid #f59e0b;
+}
+
+
+.ov-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #94a3b8;
+    flex-shrink: 0;
+}
+
+.ov-head-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.bat-icon {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+}
+
+.mot-icon {
+    background: rgba(59, 130, 246, 0.15);
+    color: #3b82f6;
+}
+
+.ctrl-icon {
+    background: rgba(168, 85, 247, 0.15);
+    color: #a855f7;
+}
+
+.trip-icon {
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+}
+
+.ov-card-body {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex: 1;
+    min-height: 0;
+}
+
+
+.ov-illus {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ov-stats {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.ov-stat-primary {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    width: 100%;
+}
+
+.ov-val {
+    font-size: clamp(2rem, 3vw, 2.8rem);
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.ov-val-group {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+
+.ov-val-meta {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+
+.ov-unit {
+    font-size: 16px;
+    font-weight: 600;
+    color: #94a3b8;
+}
+
+.ov-label {
+    font-size: 12px;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+.ov-stat-sec {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px;
+    width: 100%;
+}
+
+.ov-val-md {
+    font-size: 14px;
+    font-weight: 600;
+    color: #e2e8f0;
+}
+
+
+.ov-unit-sm {
+    font-size: 14px;
+    color: #94a3b8;
+}
+
+.ov-label-sm {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.ov-drows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ov-dr {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    padding: 0;
+    border-right: none;
+}
+
+.ov-dr:first-child {
+    padding-left: 0;
+}
+
+.ov-dr:last-child {
+    border-right: none;
+}
+
+.ov-dr:last-child {
+    border-right: none;
+}
+
+.ov-dr span:first-child {
+    color: #64748b;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.ov-dr span:last-child {
+    color: #e2e8f0;
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+
+.ov-card-foot {
+    font-size: 11px;
+    color: #64748b;
+    padding-top: 4px;
+    border-top: 1px solid #1e293b;
+    flex-shrink: 0;
+}
+
+
+.ov-status-ok {
+    color: #10b981;
+    font-weight: 600;
+}
+
+/* Trip card: image beside detail rows */
+.ov-trip-body {
+    align-items: center;
+    gap: 10px;
+}
+
+/* ============================================================
+   OVERVIEW - Bottom Grid
+============================================================ */
+
+.ov-bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    align-items: stretch;
+    flex: 1;
+    min-height: 0;
+}
+
+/* Quick Settings rows */
+.ov-qs-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.qs-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.qs-label {
+    color: #94a3b8;
+    flex: 1;
+    white-space: nowrap;
+}
+
+.qs-row .modern-select {
+    padding: 5px 8px;
+    width: 120px;
+    font-size: 12px;
+}
+
+/* ============================================================
+   GAUGE VIEW - Main Layout (left + right)
+============================================================ */
+
+.gauge-main-layout {
+    display: flex;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.gauge-left {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+}
+
+.gauge-right {
+    width: 240px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.gauge-right .ov-panel:last-child {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.gv-quick-info {
+    flex-shrink: 0;
+}
+
+.gv-quick-info .qi-grid {
+    overflow: hidden;
+}
+
+.gv-quick-info .qi-item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 4px 8px;
+    text-align: left;
+}
+
+.gv-quick-info .qi-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+}
+
+.gv-quick-info .qi-val {
+    font-size: 0.88rem;
+}
+
+
+.ov-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+    min-height: 0;
+}
+
+.ov-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    flex-shrink: 0;
+}
+
+.ov-ph-icon {
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+}
+
+/* System Status 3-column grid */
+.ov-sys-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-content: start;
+    flex: 1;
+}
+
+.ov-sys-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 8px;
+}
+
+.ov-sys-lbl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #cbd5e1;
+    white-space: nowrap;
+}
+
+.ov-sys-val {
+    font-size: 13px;
+    font-weight: 600;
+    color: #f8fafc;
+    text-align: right;
+    max-width: 140px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ov-sys-val.success {
+    color: #10b981;
+}
+
+.ov-sys-val.normal {
+    color: #38bdf8;
+}
+
+.ov-sys-val.danger {
+    color: #ef4444;
+}
+
+.ov-sys-val.fault-badge {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    letter-spacing: 0.3px;
+    white-space: normal;
+    max-width: unset;
+    word-break: break-word;
+}
+
+.warning-text {
+    color: #f59e0b !important;
+}
+
+
+/* Motor Control layout */
+.ov-ctrl-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+}
+
+.ov-dir-throttle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items: start;
+}
+
+/* ============================================================
+   GAUGE VIEW - Bottom Grid
+============================================================ */
+
+.gauge-bottom-grid {
+    display: grid;
+    grid-template-columns: 3fr 1fr;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+}
+
+/* Quick Info - 5 items horizontal */
+.qi-grid {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+}
+
+.qi-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 6px;
+    border-right: 1px solid var(--border);
+    text-align: center;
+}
+
+.qi-item:last-child {
+    border-right: none;
+}
+
+.qi-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.qi-temp {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+}
+
+.qi-mos {
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+}
+
+.qi-amb {
+    background: rgba(6, 182, 212, 0.15);
+    color: #06b6d4;
+}
+
+.qi-volt {
+    background: rgba(234, 179, 8, 0.15);
+    color: #eab308;
+}
+
+.qi-fault {
+    background: rgba(249, 115, 22, 0.15);
+    color: #f97316;
+}
+
+.qi-data {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.qi-val {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.2;
+}
+
+.qi-val.success {
+    color: #10b981;
+}
+
+.qi-label {
+    font-size: 10px;
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.qi-sub {
+    font-size: 9px;
+    color: #64748b;
+}
+
+/* Gauge System Status vertical list */
+.gss-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    justify-content: center;
+}
+
+.gss-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    padding: 4px 0;
+    border-bottom: 1px solid #1e293b;
+}
+
+.gss-item:last-child {
+    border-bottom: none;
+}
+
+.gss-label {
+    color: #94a3b8;
+}
+
+.gss-val {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: #e2e8f0;
+}
+
+.gss-val.success {
+    color: #10b981;
+}
+
+.gss-val.warning-text {
+    color: #f59e0b;
+}
+
+/* New Overview Classes */
+.ov-status-pill {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.ov-status-pill.bat {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+}
+
+.ov-status-pill.mot {
+    background: rgba(59, 130, 246, 0.15);
+    color: #3b82f6;
+}
+
+.ov-status-pill.ctrl {
+    background: rgba(168, 85, 247, 0.15);
+    color: #a855f7;
+}
+
+.ov-status-pill.trip {
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+}
+
+.ov-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.05);
+    width: 100%;
+}
+
+.circular-chart {
+    display: block;
+    width: 60px;
+    height: 60px;
+}
+
+.circle-bg {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.05);
+    stroke-width: 3.5;
+}
+
+.circle {
+    fill: none;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+}
+
+.circular-chart.green .circle {
+    stroke: #10b981;
+}
+
+.circular-chart.blue .circle {
+    stroke: #3b82f6;
+}
+
+.circular-chart.purple .circle {
+    stroke: #a855f7;
+}
+
+.percentage {
+    fill: #f8fafc;
+    font-size: 8.5px;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.apply-btn {
+    height: 44px;
+    font-size: 15px;
+    margin-top: 4px;
+}
+
+.modern-input-wrap {
+    display: flex;
+    align-items: center;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding-right: 8px;
+    width: 120px;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.modern-input-wrap input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #f1f5f9;
+    padding: 5px 0 5px 8px;
+    font-size: 12px;
+    outline: none;
+    width: 100%;
+}
+
+.modern-input-wrap span {
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 4px;
+}
+
+/* Custom Quick Settings Grid for Overview */
+.qs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.qs-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.qs-item-label {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.qs-input-wrap {
+    display: flex;
+    align-items: center;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 4px 12px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.qs-input-wrap input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #f8fafc;
+    font-size: 14px;
+    font-weight: 700;
+    outline: none;
+    width: 100%;
+    -moz-appearance: textfield;
+}
+
+.qs-input-wrap input::-webkit-outer-spin-button,
+.qs-input-wrap input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.qs-input-wrap span {
+    color: #f8fafc;
+    font-size: 16px;
+    font-weight: 700;
+    margin-left: 4px;
+}
+
+.qs-grid .apply-btn.btn-large {
+    grid-column: span 2;
+}
+
+.apply-btn.btn-large {
+    height: 40px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 8px;
+    margin-top: 8px;
+}
+
+/* Gauge View - Apply Changes Button (For manual adjustment) */
+.ov-qs-body .apply-btn.btn-gauge-large {
+    height: 36px !important;
+    min-height: 36px !important;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 8px;
+    margin-top: 8px;
+}
+
+/* ============================================================
+   MOBILE HUD VIEW STYLES (Matching Image 1 & Image 2)
+============================================================ */
+
+.mobile-hud-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100vh;
+    background-color: #0b0f19;
+    color: #f8fafc;
+    box-sizing: border-box;
+    padding: 12px 16px 80px 16px;
+    position: relative;
+    overflow-y: auto;
+    font-family: inherit;
+}
+
+/* Header Info Bar */
+.hud-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    margin-bottom: 20px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.hud-status-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+}
+
+.hud-status-badge.disconnected {
+    color: #ef4444;
+}
+
+.hud-status-badge.connected {
+    color: #22c55e;
+}
+
+.hud-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: currentColor;
+    box-shadow: 0 0 8px currentColor;
+}
+
+.hud-top-info {
+    display: flex;
+    gap: 12px;
+    color: #94a3b8;
+}
+
+/* Arc Speedometer Hero Display */
+.hud-hero-arc-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    margin: 10px 0 30px 0;
+}
+
+.hud-arc-container {
+    position: relative;
+    width: 240px;
+    height: 190px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.hud-arc-svg {
+    width: 100%;
+    height: 100%;
+}
+
+.hud-hero-content {
+    position: absolute;
+    top: 55px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.hud-hero-num {
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+    color: #ffffff;
+    letter-spacing: -1px;
+}
+
+.hud-hero-unit {
+    font-size: 14px;
+    font-weight: 700;
+    color: #64748b;
+    margin-top: 4px;
+    letter-spacing: 1px;
+}
+
+.hud-state-badge {
+    margin-top: 10px;
+    padding: 4px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(30, 41, 59, 0.8);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    color: #38bdf8;
+}
+
+.hud-state-badge.idle {
+    background: #172554;
+    color: #60a5fa;
+    border-color: rgba(96, 165, 250, 0.3);
+}
+
+.hud-state-badge.running {
+    background: #052e16;
+    color: #4ade80;
+    border-color: rgba(74, 222, 128, 0.3);
+}
+
+/* 3 Stats Parameter Row (Battery, Motor, Duty) */
+.hud-stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.hud-stat-card {
+    background: #131b2e;
+    border: 1px solid #1e293b;
+    border-radius: 14px;
+    padding: 14px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.hud-stat-val {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.hud-stat-val.val-green {
+    color: #22c55e;
+}
+
+.hud-stat-val.val-white {
+    color: #f8fafc;
+}
+
+.hud-stat-val.val-purple {
+    color: #a855f7;
+}
+
+.hud-stat-lbl {
+    font-size: 12px;
+    font-weight: 500;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+/* Floating Control Drawer Card */
+.hud-control-drawer {
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+}
+
+.hud-drawer-handle {
+    width: 36px;
+    height: 4px;
+    background: #374151;
+    border-radius: 2px;
+    align-self: center;
+    margin-bottom: 4px;
+}
+
+.hud-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.hud-drawer-btn {
+    height: 52px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.hud-drawer-btn.btn-outline-green {
+    background: rgba(34, 197, 94, 0.08);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    color: #22c55e;
+}
+
+.hud-drawer-btn.btn-outline-dark {
+    background: #1f2937;
+    border: 1px solid #374151;
+    color: #f8fafc;
+}
+
+.hud-drawer-btn.btn-orange {
+    background: #ff6b00;
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(255, 107, 0, 0.35);
+}
+
+.hud-drawer-btn.btn-orange:hover, .hud-drawer-btn.btn-orange.active {
+    background: #ff6b00;
+}
+
+/* Throttle Group */
+.hud-throttle-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.hud-throttle-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.hud-throttle-lbl {
+    font-size: 14px;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.hud-throttle-num {
+    font-size: 18px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.hud-orange-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 12px;
+    border-radius: 6px;
+    background: #1f2937;
+    outline: none;
+}
+
+.hud-orange-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #ff6b00;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(255, 107, 0, 0.5);
+    border: 2px solid #ffffff;
+}
+
+/* Bottom Navigation Bar (Image 2) - Only displayed when Mobile HUD view is active */
+.hud-bottom-nav {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    background: #0b0f19;
+    border-top: 1px solid #1e293b;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 999;
+    padding: 0 10px;
+}
+
+.hud-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: none;
+    border: none;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    flex: 1;
+    height: 100%;
+}
+
+.hud-nav-item.active {
+    color: #ff6b00;
+}
+
+.hud-nav-item svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+}
+
+/* Auto Switch Pixel Detection (Width <= 768px) */
+@media (max-width: 768px) {
+    .dashboard-tab-bar {
+        display: none !important;
+    }
+
+    .sidebar, .topbar {
+        display: none !important;
+    }
+
+    .main-content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: 100vh !important;
+        overflow: hidden !important;
+    }
+
+    /* Dashboard page fills full viewport on mobile */
+    #dashboardPage.page.active {
+        padding: 0 !important;
+        gap: 0 !important;
+        height: 100vh !important;
+        overflow: hidden !important;
+    }
+
+    /* Hide desktop views on mobile, force Mobile HUD */
+    #overviewView, #gaugeView {
+        display: none !important;
+    }
+
+    #mobileHudView {
+        display: flex !important;
+        height: 100vh !important;
+        width: 100% !important;
+    }
+
+    .mobile-hud-container {
+        min-height: 100vh;
+        height: 100vh;
+        padding-top: env(safe-area-inset-top, 8px);
+        padding-bottom: 72px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Bottom nav shows on mobile when HUD is active */
+    #mobileHudView .hud-bottom-nav {
+        display: flex !important;
+    }
+
+    /* Login screen must be above everything including bottom nav */
+    .login-screen {
+        z-index: 2000 !important;
+    }
+}
+

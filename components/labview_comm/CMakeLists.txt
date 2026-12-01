@@ -1,3 +1,0 @@
-idf_component_register(SRCS "labview_comm.c"
-                    INCLUDE_DIRS "include"
-                    REQUIRES config driver)

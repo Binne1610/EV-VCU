@@ -1,0 +1,573 @@
+/*==================================================
+                BMS HEADER
+==================================================*/
+
+.bms-header{
+
+    width:100%;
+
+    flex-shrink:0;
+
+    background:var(--panel);
+
+    border:1px solid var(--border);
+
+    border-radius:10px;
+
+    padding:4px 14px;
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    flex-wrap:wrap;
+
+    gap:8px;
+
+}
+
+.bms-title{
+
+    display:flex;
+
+    align-items:baseline;
+
+    gap:12px;
+
+}
+
+.bms-title h2{
+
+    font-size:13px;
+
+    font-weight:700;
+
+    color:var(--primary);
+
+}
+
+.bms-title span{
+
+    color:var(--text-secondary);
+
+    font-size:13px;
+
+}
+
+.bms-chips{
+
+    display:flex;
+
+    gap:10px;
+
+    flex-wrap:wrap;
+
+}
+
+.bms-chip{
+
+    background:var(--panel-dark);
+
+    border:1px solid var(--border);
+
+    border-radius:20px;
+
+    padding:3px 12px;
+
+    font-size:11px;
+
+    color:var(--text-secondary);
+
+    display:flex;
+
+    align-items:center;
+
+    gap:6px;
+}
+
+.bms-chip strong{
+
+    font-size:13px;
+
+    font-weight:700;
+
+}
+
+.chip-ok{
+
+    color:var(--success);
+
+}
+
+.chip-warn{
+
+    color:var(--warning);
+
+}
+
+.chip-bad{
+
+    color:var(--danger);
+
+}
+
+
+/*==================================================
+                BIG STATS
+==================================================*/
+
+.bms-main-stats{
+
+    width:100%;
+
+    flex-shrink:0;
+
+    display:grid;
+
+    grid-template-columns:repeat(2,1fr);
+
+    gap:20px;
+
+}
+
+.bms-big-stat{
+
+    background:var(--panel);
+
+    border:1px solid var(--border);
+
+    border-radius:12px;
+
+    padding:6px 16px;
+
+    text-align:center;
+
+}
+
+.bms-big-value{
+
+    font-size:22px;
+
+    font-weight:800;
+
+    color:var(--success);
+
+    line-height:1;
+
+}
+
+.bms-big-value sup{
+
+    font-size:13px;
+
+    font-weight:700;
+
+    margin-left:3px;
+
+    color:var(--text-secondary);
+
+}
+
+.bms-big-label{
+
+    margin-top:4px;
+
+    font-size:11px;
+
+    letter-spacing:.06em;
+
+    color:var(--text-secondary);
+}
+
+
+/*==================================================
+                SUB STATS
+==================================================*/
+
+.bms-sub-stats{
+
+    width:100%;
+
+    flex-shrink:0;
+
+    display:grid;
+
+    grid-template-columns:repeat(4,1fr);
+
+    gap:14px;
+
+    background:var(--panel);
+
+    border:1px solid var(--border);
+
+    border-radius:12px;
+
+    padding:6px 16px;
+}
+
+.bms-sub-stats .group-row{
+
+    flex-direction:column;
+
+    align-items:flex-start;
+
+    gap:4px;
+
+}
+
+.bms-sub-stats .group-row span{
+
+    color:var(--text-secondary);
+
+    font-size:12px;
+
+}
+
+.bms-sub-stats .group-row strong{
+
+    font-size:14px;
+
+    color:var(--primary);
+
+}
+
+
+/*==================================================
+                BATTERY PACKS
+==================================================*/
+
+.bms-packs-panel{
+
+    width:100%;
+
+    flex:1;
+
+    min-height:0;
+
+    background:var(--panel);
+
+    border:1px solid var(--border);
+
+    border-radius:12px;
+
+    padding:6px 14px;
+
+    display:flex;
+
+    flex-direction:column;
+
+    overflow:auto;
+
+}
+
+.bms-pack-list{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:8px;
+
+    margin-top:8px;
+
+    flex:1;
+
+    justify-content:space-evenly;
+
+}
+
+.bms-pack-row{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:16px;
+
+    background:var(--panel-dark);
+
+    border:1px solid var(--border);
+
+    border-radius:10px;
+
+    padding:6px 12px;
+
+    flex-wrap:wrap;
+
+}
+
+.bms-pack-id{
+
+    width:26px;
+
+    height:26px;
+
+    border-radius:50%;
+
+    background:rgba(255,107,0,.15);
+
+    border:1px solid var(--primary);
+
+    color:var(--primary);
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    font-size:12px;
+
+    font-weight:700;
+
+    flex-shrink:0;
+
+}
+
+.bms-pack-voltage{
+
+    font-size:15px;
+
+    font-weight:700;
+
+    min-width:80px;
+
+}
+
+.bms-pack-voltage span{
+
+    font-size:12px;
+
+    color:var(--text-secondary);
+
+    margin-left:2px;
+
+}
+
+.bms-pack-meta{
+
+    display:flex;
+
+    gap:18px;
+
+    color:var(--text-secondary);
+
+    font-size:12px;
+
+    flex:1;
+
+}
+
+.bms-pack-meta strong{
+
+    color:var(--text);
+
+    font-weight:600;
+
+}
+
+.bms-pack-status{
+
+    padding:4px 12px;
+
+    border-radius:20px;
+
+    font-size:11px;
+
+    font-weight:700;
+
+    letter-spacing:.05em;
+
+    flex-shrink:0;
+
+}
+
+.bms-pack-status.online{
+
+    background:rgba(39,201,63,.15);
+
+    color:var(--success);
+
+}
+
+.bms-pack-status.offline{
+
+    background:rgba(255,77,79,.15);
+
+    color:var(--danger);
+
+}
+
+
+/*==================================================
+                BMS CONTROL
+==================================================*/
+
+.bms-control-panel{
+
+    width:100%;
+
+    flex-shrink:0;
+
+    background:var(--panel);
+
+    border:1px solid var(--border);
+
+    border-radius:12px;
+
+    padding:6px 16px;
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:4px;
+}
+
+.bms-toggle-row{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    padding:4px 0;
+
+}
+
+.bms-toggle-title{
+
+    display:block;
+
+    font-size:14px;
+
+    font-weight:600;
+
+}
+
+.bms-toggle-desc{
+
+    display:block;
+
+    font-size:12px;
+
+    color:var(--text-secondary);
+
+    margin-top:2px;
+
+}
+
+/* Toggle Switch */
+
+.bms-switch{
+
+    position:relative;
+
+    display:inline-block;
+
+    width:46px;
+
+    height:26px;
+
+    flex-shrink:0;
+
+}
+
+.bms-switch input{
+
+    opacity:0;
+
+    width:0;
+
+    height:0;
+
+}
+
+.bms-slider{
+
+    position:absolute;
+
+    cursor:pointer;
+
+    inset:0;
+
+    background:#3c4148;
+
+    border-radius:26px;
+
+    transition:.25s;
+
+}
+
+.bms-slider::before{
+
+    content:"";
+
+    position:absolute;
+
+    height:20px;
+
+    width:20px;
+
+    left:3px;
+
+    bottom:3px;
+
+    background:#fff;
+
+    border-radius:50%;
+
+    transition:.25s;
+
+}
+
+.bms-switch input:checked + .bms-slider{
+
+    background:var(--success);
+
+}
+
+.bms-switch input:checked + .bms-slider::before{
+
+    transform:translateX(20px);
+
+}
+
+
+/*==================================================
+                RESPONSIVE
+==================================================*/
+
+@media(max-width:900px){
+
+    .bms-main-stats{
+
+        grid-template-columns:1fr;
+
+    }
+
+    .bms-sub-stats{
+
+        grid-template-columns:repeat(2,1fr);
+
+    }
+
+    .bms-pack-meta{
+
+        width:100%;
+
+    }
+
+}
+
+@media(max-width:600px){
+
+    .bms-sub-stats{
+
+        grid-template-columns:1fr;
+
+    }
+}

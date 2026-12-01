@@ -1,0 +1,437 @@
+/*==================================================
+                GAUGE (canvas đồng hồ tròn)
+==================================================*/
+
+.gauge-wrap{
+
+    position:relative;
+
+    width:100%;
+
+    height:100%;
+
+}
+
+.gauge-wrap canvas{
+
+    width:100%;
+
+    height:100%;
+
+}
+
+.gauge-overlay{
+
+    position:absolute;
+
+    inset:0;
+
+    display:flex;
+
+    flex-direction:column;
+
+    align-items:center;
+
+    justify-content:flex-end;
+    
+    padding-bottom:25px;
+
+    pointer-events:none;
+
+}
+
+.gauge-value{
+
+    font-size:clamp(1.6rem,2.5vw,2rem);
+
+    font-weight:700;
+
+    color:#ffffff;
+
+    line-height:1;
+
+}
+
+.gauge-unit{
+
+    margin-top:6px;
+
+    color:var(--text-secondary);
+
+    font-size:.85rem;
+
+    letter-spacing:.08em;
+
+    text-transform:uppercase;
+
+}
+
+.gauge-sub{
+
+    margin-top:8px;
+
+    color:var(--text-secondary);
+
+    font-size:.78rem;
+}
+
+
+.dashboard-top-section{
+    display:flex;
+    gap:16px;
+    width:100%;
+}
+
+/*==================================================
+                DASHBOARD TABS
+==================================================*/
+
+.dashboard-tab-bar {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.dash-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    color: var(--text-secondary);
+}
+
+.dash-tab:hover {
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+}
+
+.dash-tab.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+}
+
+/*==================================================
+                SYSTEM STATUS COMPACT BAR (overview)
+==================================================*/
+
+.sys-status-bar {
+    display: none; /* Controlled by data-view CSS */
+    width: 100%;
+    flex-shrink: 0;
+    align-items: center;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 10px 20px;
+    gap: 0;
+    flex-wrap: wrap;
+}
+
+.sysbar-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #38bdf8;
+    white-space: nowrap;
+}
+
+.sysbar-sep {
+    width: 1px;
+    height: 18px;
+    background: #1e293b;
+    margin: 0 14px;
+    flex-shrink: 0;
+}
+
+.sysbar-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #94a3b8;
+    white-space: nowrap;
+}
+
+.sysbar-item .sys-val {
+    font-weight: 600;
+    color: #e2e8f0;
+}
+
+.sysbar-item .sys-val.success {
+    color: #10b981;
+}
+
+/*==================================================
+                /* View switching now handled via JS (overviewView/gaugeView divs) */
+
+
+.gauge-toggle-btn{
+
+    width:38px;
+
+    height:38px;
+
+    border-radius:50%;
+
+    background:var(--panel);
+
+    border:1px solid var(--border);
+
+    color:var(--text-secondary);
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    cursor:pointer;
+
+    transition:.2s;
+
+    padding:0;
+
+}
+
+.gauge-toggle-btn:hover{
+
+    border-color:var(--primary);
+
+    color:var(--primary);
+
+}
+
+.gauge-toggle-btn.active{
+
+    background:var(--primary);
+
+    border-color:var(--primary);
+
+    color:#fff;
+
+}
+
+
+/*==================================================
+                GAUGE PANEL (ẩn/hiện được,
+                thay thế hẳn dashboard-groups)
+==================================================*/
+
+.gauge-panel{
+    display:none;
+    flex:1;
+    grid-template-columns:repeat(4,1fr);
+    gap:16px;
+}
+
+.gauge-panel.active{
+    display:grid;
+}
+
+/*==================================================
+                GAUGE CARD
+==================================================*/
+
+.gauge-card {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.gauge-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.gauge-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.gauge-title .icon {
+    font-size: 15px;
+    color: #38bdf8;
+}
+
+.gauge-title-unit {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.gauge-body {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.gauge-body .gauge-wrap {
+    width: 100%;
+    max-width: 220px;
+    aspect-ratio: 1 / 1;
+}
+
+.gauge-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.gauge-footer-box {
+    flex: 1;
+    background: #1e293b;
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.box-label {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-bottom: 4px;
+}
+
+.box-value {
+    font-size: 13px;
+    color: #f8fafc;
+    font-weight: 700;
+}
+
+.sys-status-wrap {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Nút toggle nằm độc lập bên trên card */
+.sys-toggle-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    align-self: flex-start;
+}
+
+.sys-status-card {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+}
+
+.sys-status-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin-bottom: 14px;
+}
+
+.sys-status-title .icon {
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+}
+
+.sys-status-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.sys-status-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+}
+
+.sys-label {
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sys-val {
+    font-weight: 600;
+    color: #e2e8f0;
+}
+
+.sys-val.success {
+    color: #10b981; /* Green */
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.status-dot.online {
+    background: #10b981;
+    box-shadow: 0 0 5px rgba(16, 185, 129, 0.5);
+}
+
+.status-dot.warning {
+    background: #f59e0b;
+}
+
+.status-dot.offline {
+    background: #ef4444;
+}
+
+/*==================================================
+                RESPONSIVE
+==================================================*/
+
+@media(max-width:1400px){
+    .dashboard-top-section{
+        flex-direction: column;
+    }
+    .sys-status-wrap{
+        width: 100%;
+    }
+}
+
+@media(max-width:600px){
+    .gauge-panel{
+        grid-template-columns:1fr;
+    }
+    .gauge-body .gauge-wrap{
+        width: 160px;
+        height: 160px;
+    }
+}

@@ -1,0 +1,92 @@
+/*==================================================
+                CAN TOOLBAR
+==================================================*/
+
+.can-toolbar{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:12px;
+
+    margin-bottom:16px;
+
+    flex-wrap:wrap;
+
+}
+
+.can-toolbar #canSearch{
+
+    flex:1;
+
+    min-width:200px;
+
+    background:var(--panel-dark);
+
+    border:1px solid var(--border);
+
+    color:var(--text);
+
+}
+
+.can-toolbar #canSearch:focus{
+
+    outline:none;
+
+    border-color:var(--primary);
+
+    box-shadow:0 0 0 2px rgba(255,107,0,.15);
+
+}
+
+
+/*==================================================
+                CAN TABLE
+==================================================*/
+
+#canTable{
+
+    background:var(--panel);
+
+    border:1px solid var(--border);
+
+    border-radius:12px;
+
+    overflow:hidden;
+
+    font-size:14px;
+
+}
+
+#canTable thead th{
+
+    background:var(--panel-dark);
+
+    color:var(--text-secondary);
+
+    text-transform:uppercase;
+
+    font-size:12px;
+
+    letter-spacing:.05em;
+
+    border-bottom:1px solid var(--border);
+
+}
+
+#canTable tbody td{
+
+    font-family:"Consolas","Courier New",monospace;
+
+    color:var(--text);
+
+    vertical-align:middle;
+
+}
+
+#canTable tbody tr:hover{
+
+    background:#2c3138;
+
+}
