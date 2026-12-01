@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Cascade PID BLDC Ver2
 
 Dự án này triển khai điều khiển **cascade PID** cho động cơ BLDC trên ESP32, kết hợp:
@@ -225,3 +226,4 @@ Bạn muốn tôi làm tiếp gì (chọn một):
 
 Hãy chọn phương án và tôi sẽ tiếp tục thực hiện.
 - PWM motor xuất qua `GPIO27`
+>>>>>>> d0e791139c00291b94c0a81d0df77d20ad6988d6
