@@ -234,13 +234,13 @@ BMS.update = function (state) {
     }
 
     if (this.elements.bmsMainRelay) {
-        // Assume flags bit 0 is main relay for now, or just some other flag
-        // if bms data has it. Adjust based on your CAN structure.
-        this.elements.bmsMainRelay.checked = ((bms.flags || 0) & 0x01) !== 0;
+        // Bit 0x20 = BMS_FLAG_RELAY_OPEN (relay ngắt)
+        this.elements.bmsMainRelay.checked = Boolean(bms.connected) && (((bms.flags || 0) & 0x20) === 0);
     }
 
     if (this.elements.bmsSlavesActive) {
-        this.elements.bmsSlavesActive.checked = ((bms.flags || 0) & 0x02) !== 0;
+        // Bit 0x10 = BMS_FLAG_SLAVE_LOST (mất slave)
+        this.elements.bmsSlavesActive.checked = Boolean(bms.connected) && (((bms.flags || 0) & 0x10) === 0);
     }
 
     /* --- Battery Packs --- */
@@ -251,7 +251,7 @@ BMS.update = function (state) {
 
     for (let i = 1; i <= 5; i++) {
 
-        const packData = packs.find(p => (p.index === i || p.index === i - 1)) || packs[i - 1];
+        const packData = packs.find(p => p.index === i) || packs[i - 1];
 
         const el = this.elements.packs[i];
 

@@ -16888,13 +16888,13 @@ BMS.update = function (state) {
     }
 
     if (this.elements.bmsMainRelay) {
-        // Assume flags bit 0 is main relay for now, or just some other flag
-        // if bms data has it. Adjust based on your CAN structure.
-        this.elements.bmsMainRelay.checked = ((bms.flags || 0) & 0x01) !== 0;
+        // Bit 0x20 = BMS_FLAG_RELAY_OPEN (relay ngắt)
+        this.elements.bmsMainRelay.checked = Boolean(bms.connected) && (((bms.flags || 0) & 0x20) === 0);
     }
 
     if (this.elements.bmsSlavesActive) {
-        this.elements.bmsSlavesActive.checked = ((bms.flags || 0) & 0x02) !== 0;
+        // Bit 0x10 = BMS_FLAG_SLAVE_LOST (mất slave)
+        this.elements.bmsSlavesActive.checked = Boolean(bms.connected) && (((bms.flags || 0) & 0x10) === 0);
     }
 
     /* --- Battery Packs --- */
@@ -16905,7 +16905,7 @@ BMS.update = function (state) {
 
     for (let i = 1; i <= 5; i++) {
 
-        const packData = packs.find(p => (p.index === i || p.index === i - 1)) || packs[i - 1];
+        const packData = packs.find(p => p.index === i) || packs[i - 1];
 
         const el = this.elements.packs[i];
 
@@ -22348,13 +22348,13 @@ BMS.update = function (state) {
     }
 
     if (this.elements.bmsMainRelay) {
-        // Assume flags bit 0 is main relay for now, or just some other flag
-        // if bms data has it. Adjust based on your CAN structure.
-        this.elements.bmsMainRelay.checked = ((bms.flags || 0) & 0x01) !== 0;
+        // Bit 0x20 = BMS_FLAG_RELAY_OPEN (relay ngắt)
+        this.elements.bmsMainRelay.checked = Boolean(bms.connected) && (((bms.flags || 0) & 0x20) === 0);
     }
 
     if (this.elements.bmsSlavesActive) {
-        this.elements.bmsSlavesActive.checked = ((bms.flags || 0) & 0x02) !== 0;
+        // Bit 0x10 = BMS_FLAG_SLAVE_LOST (mất slave)
+        this.elements.bmsSlavesActive.checked = Boolean(bms.connected) && (((bms.flags || 0) & 0x10) === 0);
     }
 
     /* --- Battery Packs --- */
@@ -22365,7 +22365,7 @@ BMS.update = function (state) {
 
     for (let i = 1; i <= 5; i++) {
 
-        const packData = packs.find(p => (p.index === i || p.index === i - 1)) || packs[i - 1];
+        const packData = packs.find(p => p.index === i) || packs[i - 1];
 
         const el = this.elements.packs[i];
 
@@ -30441,10 +30441,10 @@ const web_asset_t web_assets[]={
     {"/css/style.css","text/css",asset_css_style_css,12393},
     {"/img/.gitkeep","text/plain",asset_img__gitkeep,0},
     {"/js/api.js","text/javascript",asset_js_api_js,5551},
-    {"/js/app.bundle.js","text/javascript",asset_js_app_bundle_js,221502},
+    {"/js/app.bundle.js","text/javascript",asset_js_app_bundle_js,221504},
     {"/js/app.js","text/javascript",asset_js_app_js,3989},
     {"/js/auth.js","text/javascript",asset_js_auth_js,12859},
-    {"/js/bms.js","text/javascript",asset_js_bms_js,7965},
+    {"/js/bms.js","text/javascript",asset_js_bms_js,7967},
     {"/js/canDatabase.js","text/javascript",asset_js_canDatabase_js,1371},
     {"/js/canDispatcher.js","text/javascript",asset_js_canDispatcher_js,2780},
     {"/js/canMonitor.js","text/javascript",asset_js_canMonitor_js,4039},
