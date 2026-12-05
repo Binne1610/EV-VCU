@@ -1,11 +1,18 @@
-# BLDC_Controller — ESP32 EV VCU, VESC & BMS CAN Controller
+# EV-VCU — Vehicle Control Unit for BLDC Electric Vehicles
 
 ![ESP-IDF](https://img.shields.io/badge/ESP--IDF-v5.x-E7352C?logo=espressif&logoColor=white)
 ![Language](https://img.shields.io/badge/C%2B%2B%20%2F%20C-FreeRTOS-00599C?logo=cplusplus&logoColor=white)
 ![CAN Bus](https://img.shields.io/badge/CAN%20Bus-TWAI%20500kbps-2EA44F)
 ![Frontend](https://img.shields.io/badge/Web%20UI-WebSocket%20%2B%20ECharts-3B82F6)
 
-An embedded **Vehicle Control Unit (VCU)** firmware built on **ESP32 (ESP-IDF v5.x / FreeRTOS)** for electric vehicle BLDC powertrains. The system interfaces with a **VESC** motor controller and a **BMS** over a **500 kbps CAN (TWAI) bus**, enforces multi-layer hardware/software safety protections, supports **Eco / Normal / Sport** drive modes, and serves an embedded **real-time Web Dashboard** over Wi-Fi and WebSocket.
+A supervisory **Vehicle Control Unit (VCU)** firmware for **ESP32 (ESP-IDF v5.x / FreeRTOS)**.
+It sits above a **VESC** motor controller and a **BMS** on a **500 kbps CAN (TWAI) bus**:
+it reads throttle, brake and gear inputs, applies Eco / Normal / Sport limits, enforces
+multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi and WebSocket.
+
+> **Scope:** commutation and FOC current control are performed by the VESC. This firmware
+> does not replace them; it provides the supervisory layer: command shaping, derating,
+> fault handling, telemetry and user interface.
 
 ---
 
