@@ -110,7 +110,7 @@ Running at **50 Hz** (`20 ms` period) when VESC is online, `throttle_control` ap
 ## Project Structure
 
 ```text
-BLDC_Controller/
+EV-VCU/
 ├── main/
 │   └── main.cpp                  # System initialization & module startup sequence
 ├── components/
