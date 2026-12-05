@@ -15,7 +15,21 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 > fault handling, telemetry and user interface.
 
 ---
+## Specifications
 
+| Item | Value |
+|------|-------|
+| CAN bus | 500 kbps TWAI; VESC on 29-bit extended IDs, BMS on 11-bit standard IDs |
+| Control loop | 50 Hz (20 ms) while VESC is online |
+| VESC poll (`COMM_GET_VALUES`) | 5 Hz |
+| Link timeout | VESC 1.5 s (lockout), BMS 2.0 s |
+| Default limits | 40 A forward, 15 A reverse, 60 A/s slew, 60,000 ERPM |
+| Derating thresholds | Vbat 42 V → 39 V, MOSFET 85 °C → 100 °C (linear), emergency latch at 37 V / 110 °C / +15 % overspeed |
+
+## Documentation
+
+- [CAN protocol reference](docs/can_protocol.md): frame IDs, byte layouts, scaling, bus error handling
+- [Safety monitor and derating FSM](docs/safety_fsm.md): states, thresholds, hysteresis, design rationale
 ## System Architecture
 
 ```mermaid
