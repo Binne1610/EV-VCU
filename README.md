@@ -4,32 +4,18 @@
 ![Language](https://img.shields.io/badge/C%2B%2B%20%2F%20C-FreeRTOS-00599C?logo=cplusplus&logoColor=white)
 ![CAN Bus](https://img.shields.io/badge/CAN%20Bus-TWAI%20500kbps-2EA44F)
 ![Frontend](https://img.shields.io/badge/Web%20UI-WebSocket%20%2B%20ECharts-3B82F6)
+![License](https://img.shields.io/badge/License-MIT-yellow)
 
-A supervisory controller **Vehicle Control Unit (VCU)** firmware for **ESP32 (ESP-IDF v5.x / FreeRTOS)**.
-It sits above a **VESC** motor controller and a **BMS** on a **500 kbps CAN (TWAI) bus**:
+Firmware for a supervisory **Vehicle Control Unit (VCU)** on **ESP32 (ESP-IDF v5.x / FreeRTOS)**.
+It sits above a **VESC** motor controller and a **BMS** on a shared **500 kbps CAN (TWAI) bus**:
 it reads throttle, brake and gear inputs, applies Eco / Normal / Sport limits, enforces
 multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi and WebSocket.
-
+ 
 > **Scope:** commutation and FOC current control are performed by the VESC. This firmware
 > does not replace them; it provides the supervisory layer: command shaping, derating,
 > fault handling, telemetry and user interface.
 
----
-## Specifications
-
-| Item | Value |
-|------|-------|
-| CAN bus | 500 kbps TWAI; VESC on 29-bit extended IDs, BMS on 11-bit standard IDs |
-| Control loop | 50 Hz (20 ms) while VESC is online |
-| VESC poll (`COMM_GET_VALUES`) | 5 Hz |
-| Link timeout | VESC 1.5 s (lockout), BMS 2.0 s |
-| Default limits | 40 A forward, 15 A reverse, 60 A/s slew, 60,000 ERPM |
-| Derating thresholds | Vbat 42 V → 39 V, MOSFET 85 °C → 100 °C (linear), emergency latch at 37 V / 110 °C / +15 % overspeed |
-
-## Documentation
-
-- [CAN protocol reference](docs/can_protocol.md): frame IDs, byte layouts, scaling, bus error handling
-- [Safety monitor and derating FSM](docs/safety_fsm.md): states, thresholds, hysteresis, design rationale
+**Contents:** [Demo](#demo) · [Specifications](#specifications) · [System Architecture](#system-architecture) · [Hardware](#hardware) · [Software Design](#software-design) · [Project Structure](#project-structure) · [Getting Started](#getting-started) · [Verification](#verification) · [Limitations](#limitations-and-known-issues) · [Future Improvements](#future-improvements)
 
 ## Demo
 
@@ -67,6 +53,25 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 </table>
 
 ---
+
+## Specifications
+ 
+| Item | Value |
+|------|-------|
+| CAN bus | 500 kbps TWAI; VESC on 29-bit extended IDs, BMS on 11-bit standard IDs |
+| Control loop | 50 Hz (20 ms) while the VESC is online |
+| VESC poll (`COMM_GET_VALUES`) | 5 Hz |
+| Link timeout | VESC 1.5 s (lockout), BMS 2.0 s |
+| Default limits | 40 A forward, 15 A reverse, 60 A/s slew, 60,000 ERPM |
+| Default derating thresholds | Vbat 42 V → 39 V, MOSFET 85 °C → 100 °C (linear); emergency latch at 37 V / 110 °C / +15 % overspeed. All configurable at runtime from the admin UI |
+ 
+**Reference documents**
+- [CAN protocol reference](docs/can_protocol.md): frame IDs, byte layouts, scaling, bus error handling
+- [Safety monitor and derating FSM](docs/safety_fsm.md): states, thresholds, design rationale
+- [Verification report](docs/verification.md): measurements with evidence
+ 
+---
+
 ## System Architecture
 
 ```mermaid
@@ -76,7 +81,7 @@ flowchart LR
         SW["Brake / Fwd / Rev\n(GPIO18, 19, 23)"]
         WEB_IN["Web Dashboard\n(Virtual Throttle / Modes)"]
     end
-
+ 
     subgraph ESP32["ESP32 Firmware (FreeRTOS)"]
         MC["motor_control\n50 Hz Loop + Slew Limiter\nEco / Normal / Sport"]
         SM["safety_monitor\nDerating + Latch FSM"]
@@ -85,12 +90,12 @@ flowchart LR
         BC["bms_can\nPack & Status Decoder"]
         WS["web + wifi\nHTTP + WebSocket Server"]
     end
-
+ 
     subgraph Bus["CAN Bus (GPIO21 TX / GPIO22 RX)"]
         VESC["VESC Motor Controller\n(Extended 29-bit ID)"]
         BMS["Battery Management System\n(Standard 11-bit ID)"]
     end
-
+ 
     TH --> MC
     SW --> MC
     WEB_IN <-->|JSON / WebSocket| WS
@@ -106,6 +111,80 @@ flowchart LR
     BC --> WS
 ```
 
+---
+
+## Hardware
+ 
+### Pinout (default)
+ 
+| Signal | ESP32 Pin | Mode / Notes |
+| :--- | :--- | :--- |
+| **CAN TX** | `GPIO21` | TWAI TX @ 500 kbps (configurable via NVS) |
+| **CAN RX** | `GPIO22` | TWAI RX @ 500 kbps (configurable via NVS) |
+| **Throttle Input** | `GPIO34` (`ADC1_CH6`) | Analog 0–3.3 V (voltage-divided 0.8–4.2 V Hall throttle, 3% deadzone) |
+| **Brake Switch** | `GPIO18` | Digital input, active LOW (internal pull-up) |
+| **Forward Switch** | `GPIO19` | Digital input, active LOW (internal pull-up) |
+| **Reverse Switch** | `GPIO23` | Digital input, active LOW (internal pull-up) |
+ 
+> **Neutral gear:** engaged automatically when neither the Forward nor the Reverse switch is active.
+
+### Test platform
+ 
+| Component | Used in this project |
+| :--- | :--- |
+| Motor controller | VESC Flipsky 75100 V2 |
+| Motor | QS260 1500 W BLDC hub motor, mounted on a wheel stand |
+| Battery | 5 × 12 V VRLA pack (60 V nominal) with a separate distributed BMS |
+| Measurement | ESP32 serial telemetry (`CSV_PLOT` / `ESP_LOGI`), web dashboard, oscilloscope, PCAN-View |
+ 
+Default safety thresholds are tuned for the voltage sag of the pack in use (the 60 V pack reads about
+47 V at 25 A), so set them from the admin UI before driving a different battery.
+ 
+---
+
+## Software Design
+ 
+### Task model (FreeRTOS)
+ 
+| Task | Priority | Period | Role |
+| :--- | :---: | :--- | :--- |
+| `throttle_ctrl` | 5 | 20 ms (100 ms while the VESC is offline) | Throttle, FSM, safety derating, command output |
+| `can_router` | 5 | Event-driven (1 s RX timeout) | Routes STD / EXT frames, feeds the watchdog |
+| `can_status` | 3 | 2 s | Detects `BUS_OFF` and starts recovery |
+| `ws_bcast` | 1 | 200 ms | Telemetry broadcast to the dashboard over WebSocket |
+ 
+### 1. Dual-protocol CAN router (`can_core`, `vesc_can`, `bms_can`)
+- **500 kbps TWAI driver** with non-blocking TX (`0`-tick timeout) to prevent CPU stalls when the bus is offline, plus automatic `BUS_OFF` detection and recovery.
+- **`CanRouter`** separates **extended 29-bit frames** (VESC) from **standard 11-bit frames** (BMS) on a shared bus, with bounded RX timeouts so the Task Watchdog is fed periodically.
+- **VESC telemetry and polling:** decodes `STATUS_1`–`STATUS_6`, reassembles multi-frame `PROCESS_RX_BUFFER` payloads with **CRC16-CCITT** verification, and polls `COMM_GET_VALUES` at 5 Hz to catch transient faults.
+ 
+### 2. Multi-layer safety state machine (`safety_monitor`)
+- **Safety-start interlock:** throttle must be `< 2%` at boot and after every lockout release, to prevent unintended acceleration.
+- **Hardware and link lockout:** current is cut to `0 A` immediately (bypassing slew ramping) on an active VESC fault or a CAN link timeout (`> 1.5 s`).
+- **Supervisory derating FSM** (`NORMAL` → `WARNING` → `LIMP_HOME` → `EMERGENCY`). The dashboard shows `WARNING` as `ALARM`.
+  - Current is derated linearly under **low battery voltage**, **MOSFET over-temperature** and **overspeed (ERPM)**.
+  - **Settle time:** after a state is entered it is held for at least 2 s before the limit is relaxed, to prevent chattering.
+  - **Emergency latch:** `EMERGENCY` stays latched until an admin resets it explicitly.
+ 
+### 3. Drive modes and slew-rate limiting (`motor_control`)
+`throttle_control` runs at **50 Hz** (`20 ms`) while the VESC is online and applies dynamic multipliers to the base limits (default 40 A forward, 15 A reverse, 60 A/s slew, 60,000 ERPM) without changing the configuration stored in NVS:
+ 
+| Mode | Current (`mode_current_mul`) | Speed (`mode_erpm_mul`) | Slew (`mode_slew_mul`) | Behavior |
+| :--- | :---: | :---: | :---: | :--- |
+| **Eco (`0`)** | `0.5x` (20 A) | `0.6x` (36k ERPM) | `0.5x` (30 A/s) | Smooth acceleration, energy saving |
+| **Normal (`1`)** | `1.0x` (40 A) | `1.0x` (60k ERPM) | `1.0x` (60 A/s) | Balanced daily riding (default) |
+| **Sport (`2`)** | `1.0x` (40 A) | `1.0x` (60k ERPM) | `2.0x` (120 A/s) | Faster throttle response within safe limits |
+ 
+- **Brake priority:** physical or virtual braking overrides the drive-mode multipliers and applies `brake_current_a` (`20 A`) at `2.0x` the base slew rate.
+- **Virtual mode (web override):** remote Current / Duty / ERPM commands with a **60 s** WebSocket inactivity timeout.
+- **NVS persistence:** soft limits and CAN pinouts are stored in the `motor_cfg` / `storage` namespaces.
+ 
+### 4. Embedded web server and asset pipeline (`web`, `wifi`, `tools`)
+- **Wi-Fi AP / AP+STA:** default access point `Motor Monitor` at `192.168.4.1`, with optional STA mode and no DHCP conflicts.
+- **Session-based auth:** random 128-bit hex tokens (30 min TTL) validated at the WebSocket handshake (`/ws?token=...`) separate **Admin** (control) from **Guest** (read-only) clients.
+- **Resilient streaming:** mutex-safe client snapshotting (no send deadlocks), 45 s heartbeat purging, ~10 Hz rate-limited CAN frame forwarding, and chunked HTTP responses that yield the CPU.
+- **Zero-filesystem asset embedding:** `tools/embed_assets.py` minifies and gzips the frontend (`HTML`, `CSS`, `JS`, `ECharts`) into `components/web/web_assets.cpp`, with 24-hour browser caching for `/lib/`.
+ 
 ---
 
 ## Key Engineering Highlights
@@ -270,21 +349,6 @@ to the motor telemetry.
 **What it shows.** End-to-end operation from throttle to motor with live telemetry. The pack
 voltage reads 46.6 V under 28 A, against about 60 V at rest (sum of the batteries in Test 7),
 so safety thresholds must be set for the loaded voltage of the pack in use.
-
----
-
-## Hardware Pinout (Default)
-
-| Signal | ESP32 Pin | Mode / Notes |
-| :--- | :--- | :--- |
-| **CAN TX** | `GPIO21` | TWAI TX @ 500 kbps (configurable via NVS) |
-| **CAN RX** | `GPIO22` | TWAI RX @ 500 kbps (configurable via NVS) |
-| **Throttle Input** | `GPIO34` (`ADC1_CH6`) | Analog 0–3.3 V (voltage-divided 0.8–4.2 V Hall throttle, 3% deadzone) |
-| **Brake Switch** | `GPIO18` | Digital input, active LOW (internal pull-up) |
-| **Forward Switch** | `GPIO19` | Digital input, active LOW (internal pull-up) |
-| **Reverse Switch** | `GPIO23` | Digital input, active LOW (internal pull-up) |
-
-> **Neutral Gear**: Engaged automatically when neither `Forward` nor `Reverse` switch is active.
 
 ---
 
