@@ -42,7 +42,7 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
   </tr>
   <tr>
     <td align="center"><img src="docs/images/dashboard-admin.png" width="420" alt="Admin dashboard"></td>
-    <td align="center"><img src="docs/images/dashboard-guest.png" width="420" alt="Guest dashboard"></td>
+    <td align="center"><img src="docs/images/dashboard-user.png" width="420" alt="Guest dashboard"></td>
   </tr>
   <tr>
     <th align="center">Demo 1: Web control</th>
