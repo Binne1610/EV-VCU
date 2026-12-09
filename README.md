@@ -334,7 +334,7 @@ EV-VCU/
 3. Connect to the ESP32 Wi-Fi Access Point:
    - **SSID**: `Motor Monitor`
    - **Password**: `12345678`
-   - **Dashboard URL**: `http://192.168.4.1/`
+   - **Dashboard URL**: `http://bldc.vn`
 
 ---
 ### Limitations
