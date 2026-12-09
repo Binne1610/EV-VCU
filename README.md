@@ -231,11 +231,12 @@ EV-VCU/
 ├── components/
 │   ├── can_core/                 # TWAI hardware driver & STD/EXT CAN frame router
 │   ├── vesc_can/                 # VESC polling, CRC16 RX buffer & STATUS_1..6 parser
-│   ├── bms_can/                  # BMS Standard CAN status & pack telemetry decoder
-│   ├── motor_control/            # 50 Hz throttle loop, drive modes, NVS limits, VESC cmds
-│   ├── safety_monitor/           # Safety-start, derating curves, hysteresis & emergency latch
+│   ├── bms_can/                  # BMS standard CAN status & pack telemetry decoder
+│   ├── motor_control/            # 50 Hz throttle loop, drive modes, NVS limits, VESC commands
+│   ├── safety_monitor/           # Safety-start, derating curves, settle time & emergency latch
 │   ├── web/                      # HTTP/WebSocket server, session auth & www/ frontend
 │   └── wifi/                     # Wi-Fi AP / AP+STA manager
+├── docs/                         # Protocol, safety FSM and verification documents
 ├── tools/
 │   └── embed_assets.py           # Bundles & gzips web/www/ into web_assets.cpp
 ├── partitions.csv                # Custom ESP32 flash partition table
