@@ -33,17 +33,35 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 
 ## Demo
 
-![VCU on the test bench](docs/images/bench-setup-1.jpg)
+*Click a video thumbnail to watch it on YouTube.*
 
-| Admin dashboard | Guest dashboard (read-only) |
-|:---:|:---:|
-| <img src="docs/images/dashboard-admin.png" width="380"> | <img src="docs/images/dashboard-user.png" width="380"> |
-
-| Demo 1: Web control | Demo 2: Physical control |
-|:---:|:---:|
-| [![Web control demo](docs/images/demo-1-web-control-thumb.png)](https://youtu.be/6iRklleuL78) | [![Physical control demo](docs/images/demo-2-physical-control-thumb.png)](https://youtu.be/PfX0fM9IE0Q) |
+<table>
+  <tr>
+    <th align="center">Admin dashboard</th>
+    <th align="center">Guest dashboard (read-only)</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/dashboard-admin.png" width="420" alt="Admin dashboard"></td>
+    <td align="center"><img src="docs/images/dashboard-guest.png" width="420" alt="Guest dashboard"></td>
+  </tr>
+  <tr>
+    <th align="center">Demo 1: Web control</th>
+    <th align="center">Demo 2: Physical control</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="https://youtu.be/ID_VIDEO_1"><img src="docs/images/demo-1-web-control-thumb.png" width="420" alt="Watch Demo 1 on YouTube"></a><br>
+      <a href="https://youtu.be/ID_VIDEO_1"><img src="https://img.shields.io/badge/Watch_on_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch on YouTube"></a>
+    </td>
+    <td align="center">
+      <a href="https://youtu.be/ID_VIDEO_2"><img src="docs/images/demo-2-physical-control-thumb.png" width="420" alt="Watch Demo 2 on YouTube"></a><br>
+      <a href="https://youtu.be/ID_VIDEO_2"><img src="https://img.shields.io/badge/Watch_on_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch on YouTube"></a>
+    </td>
+  </tr>
+</table>
 
 ---
+
 ## System Architecture
 
 ```mermaid
