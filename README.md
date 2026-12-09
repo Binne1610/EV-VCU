@@ -33,7 +33,7 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 
 ## Demo
 
-![VCU on the test bench](docs/images/bench-setup-1.png)
+![VCU on the test bench](docs/images/bench-setup-1.jpg)
 
 | Admin dashboard | Guest dashboard (read-only) |
 |:---:|:---:|
