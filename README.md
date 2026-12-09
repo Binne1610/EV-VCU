@@ -37,6 +37,12 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 
 <table>
   <tr>
+    <th colspan="2" align="center">Test bench</th>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/bench-setup-1.jpg" width="840" alt="VCU on the test bench"></td>
+  </tr>
+  <tr>
     <th align="center">Admin dashboard</th>
     <th align="center">Guest dashboard (read-only)</th>
   </tr>
@@ -50,18 +56,17 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
   </tr>
   <tr>
     <td align="center">
-      <a href="https://youtu.be/ID_VIDEO_1"><img src="docs/images/demo-1-web-control-thumb.png" width="420" alt="Watch Demo 1 on YouTube"></a><br>
-      <a href="https://youtu.be/ID_VIDEO_1"><img src="https://img.shields.io/badge/Watch_on_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch on YouTube"></a>
+      <a href="https://youtu.be/6iRklleuL78"><img src="docs/images/demo-1-web-control-thumb.png" width="420" alt="Watch Demo 1 on YouTube"></a><br>
+      <a href="https://youtu.be/6iRklleuL78"><img src="https://img.shields.io/badge/Watch_on_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch on YouTube"></a>
     </td>
     <td align="center">
-      <a href="https://youtu.be/ID_VIDEO_2"><img src="docs/images/demo-2-physical-control-thumb.png" width="420" alt="Watch Demo 2 on YouTube"></a><br>
-      <a href="https://youtu.be/ID_VIDEO_2"><img src="https://img.shields.io/badge/Watch_on_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch on YouTube"></a>
+      <a href="https://youtu.be/PfX0fM9IE0Q"><img src="docs/images/demo-2-physical-control-thumb.png" width="420" alt="Watch Demo 2 on YouTube"></a><br>
+      <a href="https://youtu.be/PfX0fM9IE0Q"><img src="https://img.shields.io/badge/Watch_on_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch on YouTube"></a>
     </td>
   </tr>
 </table>
 
 ---
-
 ## System Architecture
 
 ```mermaid
