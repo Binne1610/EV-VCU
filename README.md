@@ -154,7 +154,7 @@ Tested on the bench with a 60V battery supply, VESC Flipsky 75100 V2, and QS260 
   </tr>
   <tr>
     <td valign="top"><b>1. Task periods</b><br>Control task 20 ms, monitoring and web broadcast 200 ms, as designed.</td>
-    <td align="center"><img src="docs/images/verify-task-periods.png" width="420" alt="Task period log"></td>
+    <td align="center"><img src="docs/images/loop-timing.png" width="420" alt="Task period log"></td>
   </tr>
   <tr>
     <td valign="top"><b>2. Current-limit formula</b><br>Vstart 58 V, Vend 56 V, Imax 1.5 A, Imin 1.2 A.<br>59.0 V → 1.50 A<br>57.7 V → 1.27 A (theory 1.275 A)<br>56.3 V and 55.2 V → 1.20 A (floor)</td>
