@@ -37,7 +37,7 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 
 | Admin dashboard | Guest dashboard (read-only) |
 |:---:|:---:|
-| <img src="docs/images/dashboard-admin.png" width="380"> | <img src="docs/images/dashboard-guest.png" width="380"> |
+| <img src="docs/images/dashboard-admin.png" width="380"> | <img src="docs/images/dashboard-user.png" width="380"> |
 
 | Demo 1: Web control | Demo 2: Physical control |
 |:---:|:---:|
