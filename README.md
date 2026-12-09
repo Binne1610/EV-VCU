@@ -30,6 +30,20 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 
 - [CAN protocol reference](docs/can_protocol.md): frame IDs, byte layouts, scaling, bus error handling
 - [Safety monitor and derating FSM](docs/safety_fsm.md): states, thresholds, hysteresis, design rationale
+
+## Demo
+
+![VCU on the test bench](docs/images/bench-setup.jpg)
+
+| Admin dashboard | Guest dashboard (read-only) |
+|:---:|:---:|
+| <img src="docs/images/dashboard-admin.png" width="380"> | <img src="docs/images/dashboard-guest.png" width="380"> |
+
+| Demo 1: Web control | Demo 2: Physical control |
+|:---:|:---:|
+| [![Web control demo](docs/images/demo-1-web-control-thumb.png)](https://youtu.be/6iRklleuL78) | [![Physical control demo](docs/images/demo-2-physical-control-thumb.png)](https://youtu.be/PfX0fM9IE0Q) |
+
+---
 ## System Architecture
 
 ```mermaid
@@ -106,6 +120,29 @@ Running at **50 Hz** (`20 ms` period) when VESC is online, `throttle_control` ap
 
 ---
 
+## Verification
+
+Tested on the bench with a … V supply, VESC …, and … motor load. Measured with ….
+
+| Test | Method | Expected | Measured |
+|------|--------|----------|----------|
+| CAN link loss | Unplug the CAN cable while driving at … A | Current drops to 0 A after 1.5 s | … s (n = …, min–max …) |
+| Control-loop period | … | 20 ms nominal (`vTaskDelay`) | min … / mean … / max … ms (n = …) |
+| Voltage derating | Sweep Vbat 45 → 37 V on a lab supply | Linear 42 → 39 V, zero at 37 V | … |
+| Temperature derating | … | Linear 85 → 100 °C | … |
+| Overspeed derating | … | Linear 0 → 10 % over ERPM max | … |
+| State transitions | … | Immediate escalation, recovery only after ≥ 2 s | … |
+
+![CAN link loss test](docs/images/can-loss-lockout.png)
+![Derating vs battery voltage](docs/images/derating-vbat.png)
+
+### Limitations
+
+- Bench measurements only, not tested under road load.
+- …
+
+---
+
 ## Hardware Pinout (Default)
 
 | Signal | ESP32 Pin | Mode / Notes |
@@ -173,5 +210,12 @@ EV-VCU/
 
 ## Future Improvements
 - Over-The-Air (OTA) firmware updates via the Web UI
+
+## Part of a larger system
+
+This repository is the supervisory layer of an EV drivetrain project:
+
+- **Motor speed control (cascade PID, BLDC):** 
+- **Controller PCB (ESP32 + CAN transceiver, Altium Designer):**
 - SD card / ring-buffer blackbox logging for fault post-mortem analysis
 - Configurable CAN IDs and VESC baud rates directly from the Settings page
