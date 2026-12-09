@@ -273,13 +273,6 @@ so safety thresholds must be set for the loaded voltage of the pack in use.
 
 ---
 
-### Limitations
-
-- Bench measurements only, not tested under full road load / vehicle inertia.
-- Control-loop timing uses `vTaskDelay(20 ms)` (soft real-time FreeRTOS task), so slight jitter can occur during heavy Wi-Fi/HTTP chunked asset transfers.
-- No on-board SD card blackbox logging yet; telemetry history relies on serial `CSV_PLOT` capture or Web Dashboard session buffers.
-- Default `MOTOR_POLE_PAIRS` (`15`) and battery nominal capacity (`30 Ah` in `bms.js`) are hardcoded and should be adjusted per motor/battery pack.
-
 ## Hardware Pinout (Default)
 
 | Signal | ESP32 Pin | Mode / Notes |
@@ -344,9 +337,21 @@ EV-VCU/
    - **Dashboard URL**: `http://192.168.4.1/`
 
 ---
+### Limitations
+- Bench and wheel-stand tests only; not tested on a vehicle under road load.
+- Threshold tests were run without load, with thresholds shifted instead of driving the pack down.
+- Persistence of the EMERGENCY latch after the fault clears was not verified separately, and hysteresis was tested under voltage noise only.
+- Reverse, neutral and brake states were not captured separately.
+- The control loop uses vTaskDelay(20 ms) (soft real-time) and tasks are not pinned to a core, so slight jitter can occur during heavy Wi-Fi or chunked asset transfers.
+- Fault history is kept in RAM and is lost on power cycle; there is no SD-card blackbox yet.
+- MOTOR_POLE_PAIRS (15) and the nominal battery capacity (30 Ah in bms.js) are hardcoded and must be adjusted per motor and pack.
 
+---
 ## Future Improvements
-- Over-The-Air (OTA) firmware updates via the Web UI
+- Over-the-air (OTA) firmware updates via the web UI
+- Non-volatile fault history and an SD-card / ring-buffer blackbox for post-mortem analysis
+- Configurable CAN IDs and VESC baud rate from the Settings page
+- Derating curves editable by the admin from the web UI
 
 ## Part of a larger system
 
