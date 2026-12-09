@@ -265,10 +265,10 @@ to the motor telemetry.
 <p align="center"><img src="docs/images/verify-normal-drive.png" width="760" alt="Dashboard during normal drive"></p>
 <p align="center"><em>Figure 8. Dashboard while driving.</em></p>
 
-**Result.** 3637 RPM, 25.2 A, controller online, motor running, pack voltage 46.7 V.
+**Result.** 3891 RPM, 28.6 A, controller online, motor running, pack voltage 46.6 V.
 
 **What it shows.** End-to-end operation from throttle to motor with live telemetry. The pack
-voltage reads 46.7 V under 25 A, against about 60 V at rest (sum of the batteries in Test 7),
+voltage reads 46.6 V under 28 A, against about 60 V at rest (sum of the batteries in Test 7),
 so safety thresholds must be set for the loaded voltage of the pack in use.
 
 ---
