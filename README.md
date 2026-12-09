@@ -5,7 +5,7 @@
 ![CAN Bus](https://img.shields.io/badge/CAN%20Bus-TWAI%20500kbps-2EA44F)
 ![Frontend](https://img.shields.io/badge/Web%20UI-WebSocket%20%2B%20ECharts-3B82F6)
 
-A supervisory **Vehicle Control Unit (VCU)** firmware for **ESP32 (ESP-IDF v5.x / FreeRTOS)**.
+A supervisory controller **Vehicle Control Unit (VCU)** firmware for **ESP32 (ESP-IDF v5.x / FreeRTOS)**.
 It sits above a **VESC** motor controller and a **BMS** on a **500 kbps CAN (TWAI) bus**:
 it reads throttle, brake and gear inputs, applies Eco / Normal / Sport limits, enforces
 multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi and WebSocket.
