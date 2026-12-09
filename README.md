@@ -354,10 +354,11 @@ EV-VCU/
 - Derating curves editable by the admin from the web UI
 
 ## Part of a larger system
-
-This repository is the supervisory layer of an EV drivetrain project:
-
-- **Motor speed control (cascade PID, BLDC):** 
-- **Controller PCB (ESP32 + CAN transceiver, Altium Designer):**
-- SD card / ring-buffer blackbox logging for fault post-mortem analysis
-- Configurable CAN IDs and VESC baud rates directly from the Settings page
+ 
+This repository is the vehicle-side controller of a two-unit EV model. The battery side is a separate project:
+ 
+- **Distributed lead-acid BMS** (five local monitors, central controller, contactor): [BMS-Lead-acid-battery]. It publishes the `0x200` and `0x201` frames decoded.
+ 
+## License
+ 
+MIT. See [LICENSE](LICENSE).
