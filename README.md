@@ -247,29 +247,31 @@ EV-VCU/
 ---
 
 ## Getting Started
-
+ 
 ### Prerequisites
 - **ESP-IDF v5.x** installed and exported in your terminal (`idf.py` available)
-- **Python 3.x** (required only if you modify files in `components/web/www/` and need to regenerate embedded assets)
-
-### Build & Flash
-
-1. *(Optional)* If you modified any Web UI files under `components/web/www/`, regenerate `web_assets.cpp`:
+- **Python 3.x**, only needed if you modify files in `components/web/www/` and must regenerate the embedded assets
+ 
+### Build and flash
+ 
+1. *(Optional)* If you changed any web UI file under `components/web/www/`, regenerate `web_assets.cpp`:
    ```bash
    python tools/embed_assets.py components/web/www components/web/web_assets.cpp
    ```
-
-2. Build and flash the firmware to ESP32:
+ 
+2. Build and flash the firmware to the ESP32:
    ```bash
    idf.py build
    idf.py -p COMx flash monitor
    ```
    *(Replace `COMx` with your serial port, e.g. `COM3` or `/dev/ttyUSB0`.)*
-
-3. Connect to the ESP32 Wi-Fi Access Point:
-   - **SSID**: `Motor Monitor`
-   - **Password**: `12345678`
-   - **Dashboard URL**: `http://bldc.vn`
+ 
+3. Connect to the ESP32 access point:
+   - **SSID:** `Motor Monitor`
+   - **Password:** `12345678`
+   - **Dashboard URL:** `http://bldc.vn`
+ 
+> The Wi-Fi password above is a demo default. Change it before any use outside the lab.
 
 ---
 ### Limitations
