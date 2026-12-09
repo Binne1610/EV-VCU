@@ -274,7 +274,25 @@ EV-VCU/
 > The Wi-Fi password above is a demo default. Change it before any use outside the lab.
 
 ---
-### Limitations
+
+## Verification
+ 
+Measured on the bench with a 60 V battery pack, a VESC Flipsky 75100 V2 and a QS260 1500 W BLDC motor (see [Test platform](#test-platform)). Threshold tests ran without motor load, with thresholds shifted to emulate a weak battery. Each test, with its setup and evidence, is in the [verification report](docs/verification.md).
+ 
+| # | Test | Result |
+| :-: | :--- | :--- |
+| 1 | [Task periods](docs/verification.md#1-task-periods) | Control task 20 ms (50 Hz); monitoring and web broadcast 200 ms (5 Hz) |
+| 2 | [Current-limit formula](docs/verification.md#2-current-limit-formula) | Measured within 0.005 A of `Imin + Ratio × (Imax − Imin)` at four test voltages |
+| 3 | [Voltage-threshold states](docs/verification.md#3-voltage-threshold-states) | NORMAL, WARNING, LIMP-HOME (sloping and floor) and EMERGENCY observed in order |
+| 4 | [Noise rejection](docs/verification.md#4-noise-rejection) | Derate factor held at about 0.85 under 0.4 V of voltage ripple |
+| 5 | [Emergency stop](docs/verification.md#5-emergency-stop) | Fault latched, motor 0 RPM, current 0 A |
+| 6 | [VESC fault path](docs/verification.md#6-vesc-fault-path) | VESC cut power; the dashboard logged the fault with time and cause |
+| 7 | [BMS integration](docs/verification.md#7-bms-integration) | Five batteries decoded from frames 0x200 and 0x201 |
+| 8 | [Normal drive](docs/verification.md#8-normal-drive) | 3637 RPM at 25.2 A with live telemetry |
+ 
+---
+
+### Limitations and Known Issues
 - Bench and wheel-stand tests only; not tested on a vehicle under road load.
 - Threshold tests were run without load, with thresholds shifted instead of driving the pack down.
 - Persistence of the EMERGENCY latch after the fault clears was not verified separately, and hysteresis was tested under voltage noise only.
