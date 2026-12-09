@@ -145,19 +145,46 @@ Running at **50 Hz** (`20 ms` period) when VESC is online, `throttle_control` ap
 
 ## Verification
 
-Tested on the bench with a 60V battery supply, VESC Flipsky 75100 V2, and QS260 1500W BLDC motor under no load. Measured via ESP32 serial telemetry (CSV_PLOT / ESP_LOGI), WebDashboard and Oscilloscope/ PCAN-View
+Tested on the bench with a 60V battery supply, VESC Flipsky 75100 V2, and QS260 1500W BLDC motor. Measured via ESP32 serial telemetry (CSV_PLOT / ESP_LOGI), WebDashboard and Oscilloscope/ PCAN-View. Threshold tests were run without motor load, with thresholds shifted to emulate a weak battery.
 
-| Test | Method | Expected | Measured |
-|------|--------|----------|----------|
-| **CAN link loss** | Unplug the CAN cable while driving at **1.5A** | Current drops to 0 A after 1.5 s (`vesc_can` timeout → `LOCKOUT`) | **[điền từ log]** s (`n = 5`, min–max `…`) |
-| **Control-loop period** | Measure `dt_s` / toggle GPIO inside `throttle_control_update()` over **[VD: 500]** cycles | 20 ms nominal (`vTaskDelay(pdMS_TO_TICKS(20))`) | min `…` / mean `…` / max `…` ms (`n = …`) |
-| **Voltage derating** | Sweep Vbat 45 → 37 V on a lab supply (or adjust `v_in_cutoff_start/end` via Web UI) | `WARNING` < 45 V; linear derating 42 → 39 V down to 1.2 A floor; 0 A latch at 37 V | **[điền Vbat & dòng đo được]** |
-| **Temperature derating** | Heat MOSFET NTC (or lower `temp_motor_cutoff_start/end` soft limits via Web UI for safe bench test) | `WARNING` > 75 °C; linear derating 85 → 100 °C down to 1.2 A; 0 A latch ≥ 110 °C | **[điền T_fet & dòng đo được]** |
-| **Overspeed derating** | Spin motor past `erpm_max` (e.g. set Eco mode `0.6x` = 36,000 ERPM or lower `erpm` soft limit via Web UI) | Linear derating across 0 → 10 % overspeed; 1.2 A floor at 10–15 %; 0 A latch ≥ 15 % | **[điền ERPM & dòng đo được]** |
-| **State transitions** | Trigger fault/derating (`NORMAL → WARNING → LIMP_HOME → EMERGENCY`), then restore input & run Web Reset | Immediate escalation; recovery from `LIMP_HOME`/`WARNING` only after hysteresis + ≥ 2 s; `EMERGENCY` stays latched until explicit reset | **[xác nhận thời gian trễ ≥ 2 s & latch]** |
-
-![CAN link loss test](docs/images/can-loss-lockout.png)
-![Derating vs battery voltage](docs/images/derating-vbat.png)
+<table>
+  <tr>
+    <th align="left">Test and result</th>
+    <th align="center">Evidence</th>
+  </tr>
+  <tr>
+    <td valign="top"><b>1. Task periods</b><br>Control task 20 ms, monitoring and web broadcast 200 ms, as designed.</td>
+    <td align="center"><img src="docs/images/verify-task-periods.png" width="420" alt="Task period log"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>2. Current-limit formula</b><br>Vstart 58 V, Vend 56 V, Imax 1.5 A, Imin 1.2 A.<br>59.0 V → 1.50 A<br>57.7 V → 1.27 A (theory 1.275 A)<br>56.3 V and 55.2 V → 1.20 A (floor)</td>
+    <td align="center"><img src="docs/images/verify-current-limit.png" width="420" alt="Current limit versus battery voltage"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>3. Voltage-threshold states</b><br>Five threshold sets, no load. NORMAL, WARNING, LIMP-HOME (sloping), LIMP-HOME (floor) and EMERGENCY observed in order.</td>
+    <td align="center"><img src="docs/images/verify-threshold-states.png" width="420" alt="Current limit response across threshold sets"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>4. Noise rejection</b><br>Battery voltage oscillating 54.1–54.5 V; derate factor held at about 0.85.</td>
+    <td align="center"><img src="docs/images/verify-hysteresis.png" width="420" alt="Derate factor under voltage noise"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>5. Emergency stop</b><br>Web button, wheel on stand. Fault latched, motor 0 RPM, current 0 A.</td>
+    <td align="center"><img src="docs/images/verify-emergency-stop.png" width="420" alt="Emergency stop on the dashboard"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>6. VESC fault path</b><br>MOSFET over-temperature simulated with VESC Tool. VESC cut power, the LED blink code matched the fault table, and the dashboard showed the fault and its history.</td>
+    <td align="center"><img src="docs/images/verify-vesc-fault.png" width="420" alt="VESC fault shown on the dashboard"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>7. BMS integration</b><br>Five batteries ONLINE (11.66–12.54 V, 24–25 °C); frames 0x200 and 0x201 decoded.</td>
+    <td align="center"><img src="docs/images/verify-bms-integration.png" width="420" alt="BMS data page"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>8. Normal drive</b><br>Throttle forward, wheel on stand: 3637 RPM, 25.2 A, 46.7 V pack voltage.</td>
+    <td align="center"><img src="docs/images/verify-normal-drive.png" width="420" alt="Dashboard during normal drive"></td>
+  </tr>
+</table>
 
 ### Limitations
 
@@ -165,6 +192,7 @@ Tested on the bench with a 60V battery supply, VESC Flipsky 75100 V2, and QS260 
 - Control-loop timing uses `vTaskDelay(20 ms)` (soft real-time FreeRTOS task), so slight jitter can occur during heavy Wi-Fi/HTTP chunked asset transfers.
 - No on-board SD card blackbox logging yet; telemetry history relies on serial `CSV_PLOT` capture or Web Dashboard session buffers.
 - Default `MOTOR_POLE_PAIRS` (`15`) and battery nominal capacity (`30 Ah` in `bms.js`) are hardcoded and should be adjusted per motor/battery pack.
+
 ## Hardware Pinout (Default)
 
 | Signal | ESP32 Pin | Mode / Notes |
