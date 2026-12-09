@@ -145,27 +145,26 @@ Running at **50 Hz** (`20 ms` period) when VESC is online, `throttle_control` ap
 
 ## Verification
 
-Tested on the bench with a … V supply, VESC …, and … motor load. Measured with ….
+Tested on the bench with a 60V battery supply, VESC Flipsky 75100 V2, and QS260 1500W BLDC motor under no load. Measured via ESP32 serial telemetry (CSV_PLOT / ESP_LOGI), WebDashboard and Oscilloscope/ PCAN-View
 
 | Test | Method | Expected | Measured |
 |------|--------|----------|----------|
-| CAN link loss | Unplug the CAN cable while driving at … A | Current drops to 0 A after 1.5 s | … s (n = …, min–max …) |
-| Control-loop period | … | 20 ms nominal (`vTaskDelay`) | min … / mean … / max … ms (n = …) |
-| Voltage derating | Sweep Vbat 45 → 37 V on a lab supply | Linear 42 → 39 V, zero at 37 V | … |
-| Temperature derating | … | Linear 85 → 100 °C | … |
-| Overspeed derating | … | Linear 0 → 10 % over ERPM max | … |
-| State transitions | … | Immediate escalation, recovery only after ≥ 2 s | … |
+| **CAN link loss** | Unplug the CAN cable while driving at **[VD: 10] A** | Current drops to 0 A after 1.5 s (`vesc_can` timeout → `LOCKOUT`) | **[điền từ log]** s (`n = …`, min–max `…`) |
+| **Control-loop period** | Measure `dt_s` / toggle GPIO inside `throttle_control_update()` over **[VD: 500]** cycles | 20 ms nominal (`vTaskDelay(pdMS_TO_TICKS(20))`) | min `…` / mean `…` / max `…` ms (`n = …`) |
+| **Voltage derating** | Sweep Vbat 45 → 37 V on a lab supply (or adjust `v_in_cutoff_start/end` via Web UI) | `WARNING` < 45 V; linear derating 42 → 39 V down to 1.2 A floor; 0 A latch at 37 V | **[điền Vbat & dòng đo được]** |
+| **Temperature derating** | Heat MOSFET NTC (or lower `temp_motor_cutoff_start/end` soft limits via Web UI for safe bench test) | `WARNING` > 75 °C; linear derating 85 → 100 °C down to 1.2 A; 0 A latch ≥ 110 °C | **[điền T_fet & dòng đo được]** |
+| **Overspeed derating** | Spin motor past `erpm_max` (e.g. set Eco mode `0.6x` = 36,000 ERPM or lower `erpm` soft limit via Web UI) | Linear derating across 0 → 10 % overspeed; 1.2 A floor at 10–15 %; 0 A latch ≥ 15 % | **[điền ERPM & dòng đo được]** |
+| **State transitions** | Trigger fault/derating (`NORMAL → WARNING → LIMP_HOME → EMERGENCY`), then restore input & run Web Reset | Immediate escalation; recovery from `LIMP_HOME`/`WARNING` only after hysteresis + ≥ 2 s; `EMERGENCY` stays latched until explicit reset | **[xác nhận thời gian trễ ≥ 2 s & latch]** |
 
 ![CAN link loss test](docs/images/can-loss-lockout.png)
 ![Derating vs battery voltage](docs/images/derating-vbat.png)
 
 ### Limitations
 
-- Bench measurements only, not tested under road load.
-- …
-
----
-
+- Bench measurements only, not tested under full road load / vehicle inertia.
+- Control-loop timing uses `vTaskDelay(20 ms)` (soft real-time FreeRTOS task), so slight jitter can occur during heavy Wi-Fi/HTTP chunked asset transfers.
+- No on-board SD card blackbox logging yet; telemetry history relies on serial `CSV_PLOT` capture or Web Dashboard session buffers.
+- Default `MOTOR_POLE_PAIRS` (`15`) and battery nominal capacity (`30 Ah` in `bms.js`) are hardcoded and should be adjusted per motor/battery pack.
 ## Hardware Pinout (Default)
 
 | Signal | ESP32 Pin | Mode / Notes |
