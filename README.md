@@ -149,7 +149,7 @@ Tested on the bench with a 60V battery supply, VESC Flipsky 75100 V2, and QS260 
 
 | Test | Method | Expected | Measured |
 |------|--------|----------|----------|
-| **CAN link loss** | Unplug the CAN cable while driving at **[VD: 10] A** | Current drops to 0 A after 1.5 s (`vesc_can` timeout → `LOCKOUT`) | **[điền từ log]** s (`n = …`, min–max `…`) |
+| **CAN link loss** | Unplug the CAN cable while driving at **1.5A** | Current drops to 0 A after 1.5 s (`vesc_can` timeout → `LOCKOUT`) | **[điền từ log]** s (`n = 5`, min–max `…`) |
 | **Control-loop period** | Measure `dt_s` / toggle GPIO inside `throttle_control_update()` over **[VD: 500]** cycles | 20 ms nominal (`vTaskDelay(pdMS_TO_TICKS(20))`) | min `…` / mean `…` / max `…` ms (`n = …`) |
 | **Voltage derating** | Sweep Vbat 45 → 37 V on a lab supply (or adjust `v_in_cutoff_start/end` via Web UI) | `WARNING` < 45 V; linear derating 42 → 39 V down to 1.2 A floor; 0 A latch at 37 V | **[điền Vbat & dòng đo được]** |
 | **Temperature derating** | Heat MOSFET NTC (or lower `temp_motor_cutoff_start/end` soft limits via Web UI for safe bench test) | `WARNING` > 75 °C; linear derating 85 → 100 °C down to 1.2 A; 0 A latch ≥ 110 °C | **[điền T_fet & dòng đo được]** |
