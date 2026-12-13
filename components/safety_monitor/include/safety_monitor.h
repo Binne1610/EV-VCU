@@ -22,6 +22,7 @@ typedef enum {
 typedef struct {
     safety_state_t state;
     int64_t state_enter_us;
+    int64_t recover_since_us;
     int64_t last_alarm_log_us;
 } safety_monitor_ctx_t;
 

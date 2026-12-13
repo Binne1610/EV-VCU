@@ -380,6 +380,38 @@ static esp_err_t send_asset(httpd_req_t *req, const web_asset_t &asset)
     return ESP_OK;
 }
 
+#define CAPTIVE_PORTAL_HOST "bldc.vn"
+#define CAPTIVE_PORTAL_URL  "http://bldc.vn/"
+
+static bool is_local_or_portal_host(const char *host)
+{
+    if (host == NULL || host[0] == '\0') {
+        return true;
+    }
+    if (std::strcmp(host, CAPTIVE_PORTAL_HOST) == 0 ||
+        std::strcmp(host, "www." CAPTIVE_PORTAL_HOST) == 0 ||
+        std::strcmp(host, "192.168.4.1") == 0) {
+        return true;
+    }
+    // Allow direct numeric IP access (e.g. STA IP) without redirecting
+    bool all_ip_chars = true;
+    for (const char *p = host; *p != '\0'; p++) {
+        if (!((*p >= '0' && *p <= '9') || *p == '.' || *p == ':')) {
+            all_ip_chars = false;
+            break;
+        }
+    }
+    return all_ip_chars;
+}
+
+static esp_err_t send_captive_redirect(httpd_req_t *req)
+{
+    httpd_resp_set_status(req, "302 Found");
+    httpd_resp_set_hdr(req, "Location", CAPTIVE_PORTAL_URL);
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_send(req, NULL, 0);
+}
+
 /* Wildcard GET handler: serves ALL static assets through a single handler.
  * Replaces the old loop that registered one handler per asset, which
  * could overflow max_uri_handlers when the www/ folder has many files. */
@@ -404,9 +436,8 @@ static esp_err_t serve_asset_wildcard(httpd_req_t *req)
         }
     }
 
-    ESP_LOGW(TAG, "Asset not found: %s", path);
-    httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not Found");
-    return ESP_OK;
+    // Redirect unknown/OS captive-portal probe URIs (/generate_204, /hotspot-detect.html, etc.)
+    return send_captive_redirect(req);
 }
 
 /* Root handler: serves index.html directly for requests to "/".
@@ -414,6 +445,13 @@ static esp_err_t serve_asset_wildcard(httpd_req_t *req)
  * an AP connection where each HTTP request adds ~10 ms of latency. */
 static esp_err_t root_redirect_handler(httpd_req_t *req)
 {
+    char host[96] = {0};
+    if (httpd_req_get_hdr_value_str(req, "Host", host, sizeof(host)) == ESP_OK) {
+        if (!is_local_or_portal_host(host)) {
+            return send_captive_redirect(req);
+        }
+    }
+
     // web_assets.cpp stores index.html with URI "/" (not "/index.html").
     // Always search for "/" first, then fall back to "/index.html".
     for (size_t i = 0; i < web_asset_count; i++) {

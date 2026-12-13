@@ -1,4 +1,5 @@
 #include "wifi.h"
+#include "dns_server.h"
 
 #include <cstring>
 #include "esp_event.h"
@@ -167,11 +168,13 @@ static esp_err_t start_wifi_ap(void)
     /* Disable WiFi power saving to guarantee rock-solid AP connection without packet drops */
     esp_wifi_set_ps(WIFI_PS_NONE);
 
+    dns_server_start();
+
     ESP_LOGI(TAG, "-----------------------------------------");
     ESP_LOGI(TAG, "  WiFi AP ready");
     ESP_LOGI(TAG, "  SSID    : %s", WIFI_AP_SSID);
     ESP_LOGI(TAG, "  Password: %s", WIFI_AP_PASSWORD);
-    ESP_LOGI(TAG, "  URL     : http://192.168.4.1/");
+    ESP_LOGI(TAG, "  URL     : http://bldc.vn/ (or http://192.168.4.1/)");
     ESP_LOGI(TAG, "  Channel : %d", WIFI_AP_CHANNEL);
     ESP_LOGI(TAG, "-----------------------------------------");
 
