@@ -10,12 +10,14 @@ Firmware for a supervisory **Vehicle Control Unit (VCU)** on **ESP32 (ESP-IDF v5
 It sits above a **VESC** motor controller and a **BMS** on a shared **500 kbps CAN (TWAI) bus**:
 it reads throttle, brake and gear inputs, applies Eco / Normal / Sport limits, enforces
 multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi and WebSocket.
- 
+
 > **Scope:** commutation and FOC current control are performed by the VESC. This firmware
 > does not replace them; it provides the supervisory layer: command shaping, derating,
 > fault handling, telemetry and user interface.
 
 **Contents:** [Demo](#demo) · [Specifications](#specifications) · [System Architecture](#system-architecture) · [Hardware](#hardware) · [Software Design](#software-design) · [Project Structure](#project-structure) · [Getting Started](#getting-started) · [Verification](#verification) · [Limitations](#limitations-and-known-issues) · [Future Improvements](#future-improvements)
+
+---
 
 ## Demo
 
@@ -55,7 +57,7 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 ---
 
 ## Specifications
- 
+
 | Item | Value |
 |------|-------|
 | CAN bus | 500 kbps TWAI; VESC on 29-bit extended IDs, BMS on 11-bit standard IDs |
@@ -64,12 +66,12 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 | Link timeout | VESC 1.5 s (lockout), BMS 2.0 s |
 | Default limits | 40 A forward, 15 A reverse, 60 A/s slew, 60,000 ERPM |
 | Default derating thresholds | Vbat 42 V → 39 V, MOSFET 85 °C → 100 °C (linear); emergency latch at 37 V / 110 °C / +15 % overspeed. All configurable at runtime from the admin UI |
- 
+
 **Reference documents**
 - [CAN protocol reference](docs/can_protocol.md): frame IDs, byte layouts, scaling, bus error handling
 - [Safety monitor and derating FSM](docs/safety_fsm.md): states, thresholds, design rationale
 - [Verification report](docs/verification.md): measurements with evidence
- 
+
 ---
 
 ## System Architecture
@@ -81,7 +83,7 @@ flowchart LR
         SW["Brake / Fwd / Rev\n(GPIO18, 19, 23)"]
         WEB_IN["Web Dashboard\n(Virtual Throttle / Modes)"]
     end
- 
+
     subgraph ESP32["ESP32 Firmware (FreeRTOS)"]
         MC["motor_control\n50 Hz Loop + Slew Limiter\nEco / Normal / Sport"]
         SM["safety_monitor\nDerating + Latch FSM"]
@@ -90,12 +92,12 @@ flowchart LR
         BC["bms_can\nPack & Status Decoder"]
         WS["web + wifi\nHTTP + WebSocket Server"]
     end
- 
+
     subgraph Bus["CAN Bus (GPIO21 TX / GPIO22 RX)"]
         VESC["VESC Motor Controller\n(Extended 29-bit ID)"]
         BMS["Battery Management System\n(Standard 11-bit ID)"]
     end
- 
+
     TH --> MC
     SW --> MC
     WEB_IN <-->|JSON / WebSocket| WS
@@ -114,9 +116,9 @@ flowchart LR
 ---
 
 ## Hardware
- 
+
 ### Pinout (default)
- 
+
 | Signal | ESP32 Pin | Mode / Notes |
 | :--- | :--- | :--- |
 | **CAN TX** | `GPIO21` | TWAI TX @ 500 kbps (configurable via NVS) |
@@ -125,39 +127,39 @@ flowchart LR
 | **Brake Switch** | `GPIO18` | Digital input, active LOW (internal pull-up) |
 | **Forward Switch** | `GPIO19` | Digital input, active LOW (internal pull-up) |
 | **Reverse Switch** | `GPIO23` | Digital input, active LOW (internal pull-up) |
- 
+
 > **Neutral gear:** engaged automatically when neither the Forward nor the Reverse switch is active.
 
 ### Test platform
- 
+
 | Component | Used in this project |
 | :--- | :--- |
 | Motor controller | VESC Flipsky 75100 V2 |
 | Motor | QS260 1500 W BLDC hub motor, mounted on a wheel stand |
 | Battery | 5 × 12 V VRLA pack (60 V nominal) with a separate distributed BMS |
 | Measurement | ESP32 serial telemetry (`CSV_PLOT` / `ESP_LOGI`), web dashboard, oscilloscope, PCAN-View |
- 
+
 Default safety thresholds are tuned for the voltage sag of the pack in use (the 60 V pack reads about
 47 V at 25 A), so set them from the admin UI before driving a different battery.
- 
+
 ---
 
 ## Software Design
- 
+
 ### Task model (FreeRTOS)
- 
+
 | Task | Priority | Period | Role |
 | :--- | :---: | :--- | :--- |
 | `throttle_ctrl` | 5 | 20 ms (100 ms while the VESC is offline) | Throttle, FSM, safety derating, command output |
 | `can_router` | 5 | Event-driven (1 s RX timeout) | Routes STD / EXT frames, feeds the watchdog |
 | `can_status` | 3 | 2 s | Detects `BUS_OFF` and starts recovery |
 | `ws_bcast` | 1 | 200 ms | Telemetry broadcast to the dashboard over WebSocket |
- 
+
 ### 1. Dual-protocol CAN router (`can_core`, `vesc_can`, `bms_can`)
 - **500 kbps TWAI driver** with non-blocking TX (`0`-tick timeout) to prevent CPU stalls when the bus is offline, plus automatic `BUS_OFF` detection and recovery.
 - **`CanRouter`** separates **extended 29-bit frames** (VESC) from **standard 11-bit frames** (BMS) on a shared bus, with bounded RX timeouts so the Task Watchdog is fed periodically.
 - **VESC telemetry and polling:** decodes `STATUS_1`–`STATUS_6`, reassembles multi-frame `PROCESS_RX_BUFFER` payloads with **CRC16-CCITT** verification, and polls `COMM_GET_VALUES` at 5 Hz to catch transient faults.
- 
+
 ### 2. Multi-layer safety state machine (`safety_monitor`)
 - **Safety-start interlock:** throttle must be `< 2%` at boot and after every lockout release, to prevent unintended acceleration.
 - **Hardware and link lockout:** current is cut to `0 A` immediately (bypassing slew ramping) on an active VESC fault or a CAN link timeout (`> 1.5 s`).
@@ -165,60 +167,26 @@ Default safety thresholds are tuned for the voltage sag of the pack in use (the 
   - Current is derated linearly under **low battery voltage**, **MOSFET over-temperature** and **overspeed (ERPM)**.
   - **Settle time:** after a state is entered it is held for at least 2 s before the limit is relaxed, to prevent chattering.
   - **Emergency latch:** `EMERGENCY` stays latched until an admin resets it explicitly.
- 
+
 ### 3. Drive modes and slew-rate limiting (`motor_control`)
 `throttle_control` runs at **50 Hz** (`20 ms`) while the VESC is online and applies dynamic multipliers to the base limits (default 40 A forward, 15 A reverse, 60 A/s slew, 60,000 ERPM) without changing the configuration stored in NVS:
- 
+
 | Mode | Current (`mode_current_mul`) | Speed (`mode_erpm_mul`) | Slew (`mode_slew_mul`) | Behavior |
 | :--- | :---: | :---: | :---: | :--- |
 | **Eco (`0`)** | `0.5x` (20 A) | `0.6x` (36k ERPM) | `0.5x` (30 A/s) | Smooth acceleration, energy saving |
 | **Normal (`1`)** | `1.0x` (40 A) | `1.0x` (60k ERPM) | `1.0x` (60 A/s) | Balanced daily riding (default) |
 | **Sport (`2`)** | `1.0x` (40 A) | `1.0x` (60k ERPM) | `2.0x` (120 A/s) | Faster throttle response within safe limits |
- 
+
 - **Brake priority:** physical or virtual braking overrides the drive-mode multipliers and applies `brake_current_a` (`20 A`) at `2.0x` the base slew rate.
 - **Virtual mode (web override):** remote Current / Duty / ERPM commands with a **60 s** WebSocket inactivity timeout.
 - **NVS persistence:** soft limits and CAN pinouts are stored in the `motor_cfg` / `storage` namespaces.
- 
+
 ### 4. Embedded web server and asset pipeline (`web`, `wifi`, `tools`)
 - **Wi-Fi AP / AP+STA:** default access point `Motor Monitor` at `192.168.4.1`, with optional STA mode and no DHCP conflicts.
+- **Captive DNS:** a small DNS server answers every lookup with the ESP32 address, so the dashboard also opens at `http://bldc.vn/`.
 - **Session-based auth:** random 128-bit hex tokens (30 min TTL) validated at the WebSocket handshake (`/ws?token=...`) separate **Admin** (control) from **Guest** (read-only) clients.
 - **Resilient streaming:** mutex-safe client snapshotting (no send deadlocks), 45 s heartbeat purging, ~10 Hz rate-limited CAN frame forwarding, and chunked HTTP responses that yield the CPU.
 - **Zero-filesystem asset embedding:** `tools/embed_assets.py` minifies and gzips the frontend (`HTML`, `CSS`, `JS`, `ECharts`) into `components/web/web_assets.cpp`, with 24-hour browser caching for `/lib/`.
- 
----
-
-## Key Engineering Highlights
-
-### 1. Dual-Protocol CAN Bus Router (`can_core`, `vesc_can`, `bms_can`)
-- **500 kbps TWAI Driver** with non-blocking TX (`0`-tick timeout) to prevent CPU stalls when the CAN bus is offline, plus automatic `BUS_OFF` detection and recovery.
-- **`CanRouter`** separates **Extended 29-bit frames** (VESC) and **Standard 11-bit frames** (BMS) on a shared bus, with bounded RX timeouts for periodic Task Watchdog (TWDT) feeding.
-- **VESC Telemetry & Polling**: Decodes `STATUS_1`–`STATUS_6` frames, reassembles multi-frame `PROCESS_RX_BUFFER` payloads with **CRC16-CCITT** verification, and polls `COMM_GET_VALUES` at 5 Hz to catch transient faults.
-
-### 2. Multi-Layer Safety State Machine (`safety_monitor`)
-- **Safety-Start Interlock**: Requires throttle `< 2%` on boot and after every lockout release to prevent unintended acceleration.
-- **Hardware/Link Lockout**: Immediately cuts motor current (`0 A`, bypassing slew ramping) on active VESC faults or CAN link timeout (`> 1.5 s`).
-- **Supervisory Derating FSM** (`NORMAL` → `WARNING` → `LIMP_HOME` → `EMERGENCY`):
-  - Linearly derates output current under **low battery voltage**, **MOSFET over-temperature**, and **overspeed (ERPM)** conditions.
-  - Implements **value hysteresis** and **2 s settle-time hysteresis** to prevent state chattering, plus an **Emergency Latch** requiring an explicit reset.
-
-### 3. Dynamic Drive Modes & Slew-Rate Limiting (`motor_control`)
-Running at **50 Hz** (`20 ms` period) when VESC is online, `throttle_control` applies dynamic scaling multipliers to base limits (default: `40 A` forward, `15 A` reverse, `60 A/s` slew rate, `60,000 ERPM` max) without mutating stored NVS configuration:
-
-| Mode | Current Limit (`mode_current_mul`) | Speed Limit (`mode_erpm_mul`) | Slew Rate (`mode_slew_mul`) | Behavior |
-| :--- | :---: | :---: | :---: | :--- |
-| **Eco (`0`)** | `0.5x` (20 A) | `0.6x` (36k ERPM) | `0.5x` (30 A/s) | Smooth acceleration & energy saving |
-| **Normal (`1`)** | `1.0x` (40 A) | `1.0x` (60k ERPM) | `1.0x` (60 A/s) | Balanced daily riding (default) |
-| **Sport (`2`)** | `1.0x` (40 A) | `1.0x` (60k ERPM) | `2.0x` (120 A/s) | Fast throttle response within safe limits |
-
-- **Brake Priority**: Physical or virtual braking overrides drive-mode multipliers and applies `brake_current_a` (`20 A`) at `2.0x` base slew rate.
-- **Virtual Mode (Web Override)**: Supports remote Current / Duty / ERPM commands with a **60 s** WebSocket inactivity timeout.
-- **NVS Persistence**: Soft limits and CAN pinouts are stored in ESP32 NVS (`motor_cfg` / `storage` namespaces).
-
-### 4. Embedded Web Server & Asset Pipeline (`web`, `wifi`, `tools`)
-- **Wi-Fi AP / AP+STA**: Hosts a default Access Point (`Motor Monitor` at `192.168.4.1`) with optional STA mode without DHCP conflicts.
-- **Session-Based Auth**: Random 128-bit hex tokens (`30 min` TTL) validated at WebSocket handshake (`/ws?token=...`) to separate **Admin** (control) and **Guest** (read-only) clients.
-- **Resilient Streaming**: Mutex-safe client snapshotting (preventing send deadlocks), 45 s heartbeat purging, ~10 Hz rate-limited CAN frame forwarding, and chunked HTTP responses with CPU yielding.
-- **Zero-Filesystem Asset Embedding**: `tools/embed_assets.py` minifies/gzips frontend assets (`HTML`, `CSS`, `JS`, `ECharts`) into `components/web/web_assets.cpp` with 24-hour browser caching for `/lib/`.
 
 ---
 
@@ -235,7 +203,7 @@ EV-VCU/
 │   ├── motor_control/            # 50 Hz throttle loop, drive modes, NVS limits, VESC commands
 │   ├── safety_monitor/           # Safety-start, derating curves, settle time & emergency latch
 │   ├── web/                      # HTTP/WebSocket server, session auth & www/ frontend
-│   └── wifi/                     # Wi-Fi AP / AP+STA manager
+│   └── wifi/                     # Wi-Fi AP / AP+STA manager & captive DNS server
 ├── docs/                         # Protocol, safety FSM and verification documents
 ├── tools/
 │   └── embed_assets.py           # Bundles & gzips web/www/ into web_assets.cpp
@@ -247,73 +215,79 @@ EV-VCU/
 ---
 
 ## Getting Started
- 
+
 ### Prerequisites
 - **ESP-IDF v5.x** installed and exported in your terminal (`idf.py` available)
 - **Python 3.x**, only needed if you modify files in `components/web/www/` and must regenerate the embedded assets
- 
+
 ### Build and flash
- 
+
 1. *(Optional)* If you changed any web UI file under `components/web/www/`, regenerate `web_assets.cpp`:
    ```bash
    python tools/embed_assets.py components/web/www components/web/web_assets.cpp
    ```
- 
+
 2. Build and flash the firmware to the ESP32:
    ```bash
    idf.py build
    idf.py -p COMx flash monitor
    ```
    *(Replace `COMx` with your serial port, e.g. `COM3` or `/dev/ttyUSB0`.)*
- 
+
 3. Connect to the ESP32 access point:
    - **SSID:** `Motor Monitor`
    - **Password:** `12345678`
-   - **Dashboard URL:** `http://bldc.vn`
- 
+   - **Dashboard URL:** `http://bldc.vn/` (or `http://192.168.4.1/`)
+
 > The Wi-Fi password above is a demo default. Change it before any use outside the lab.
 
 ---
 
 ## Verification
- 
+
 Measured on the bench with a 60 V battery pack, a VESC Flipsky 75100 V2 and a QS260 1500 W BLDC motor (see [Test platform](#test-platform)). Threshold tests ran without motor load, with thresholds shifted to emulate a weak battery. Each test, with its setup and evidence, is in the [verification report](docs/verification.md).
- 
+
 | # | Test | Result |
 | :-: | :--- | :--- |
 | 1 | [Task periods](docs/verification.md#1-task-periods) | Control task 20 ms (50 Hz); monitoring and web broadcast 200 ms (5 Hz) |
 | 2 | [Current-limit formula](docs/verification.md#2-current-limit-formula) | Measured within 0.005 A of `Imin + Ratio × (Imax − Imin)` at four test voltages |
 | 3 | [Voltage-threshold states](docs/verification.md#3-voltage-threshold-states) | NORMAL, WARNING, LIMP-HOME (sloping and floor) and EMERGENCY observed in order |
-| 4 | [Noise rejection](docs/verification.md#4-noise-rejection) | Derate factor held at about 0.85 under 0.4 V of voltage ripple |
+| 4 | [Derate factor under voltage ripple](docs/verification.md#4-derate-factor-under-voltage-ripple) | Factor stayed at about 0.87 while Vbat varied between 54.1 V and 54.5 V |
 | 5 | [Emergency stop](docs/verification.md#5-emergency-stop) | Fault latched, motor 0 RPM, current 0 A |
 | 6 | [VESC fault path](docs/verification.md#6-vesc-fault-path) | VESC cut power; the dashboard logged the fault with time and cause |
 | 7 | [BMS integration](docs/verification.md#7-bms-integration) | Five batteries decoded from frames 0x200 and 0x201 |
 | 8 | [Normal drive](docs/verification.md#8-normal-drive) | 3637 RPM at 25.2 A with live telemetry |
- 
+
 ---
 
-### Limitations and Known Issues
+## Limitations and Known Issues
+
 - Bench and wheel-stand tests only; not tested on a vehicle under road load.
 - Threshold tests were run without load, with thresholds shifted instead of driving the pack down.
-- Persistence of the EMERGENCY latch after the fault clears was not verified separately, and hysteresis was tested under voltage noise only.
+- The 2 s settle time and the persistence of the EMERGENCY latch after the fault clears were not verified separately.
 - Reverse, neutral and brake states were not captured separately.
-- The control loop uses vTaskDelay(20 ms) (soft real-time) and tasks are not pinned to a core, so slight jitter can occur during heavy Wi-Fi or chunked asset transfers.
+- The control loop uses `vTaskDelay(20 ms)` (soft real-time) and tasks are not pinned to a core, so slight jitter can occur during heavy Wi-Fi or chunked asset transfers.
+- Overspeed derating compares the mechanical RPM reported by the VESC with an ERPM limit, so it does not trigger at the default `60,000` ERPM. See [Known issues](docs/safety_fsm.md#8-hạn-chế-đã-biết).
 - Fault history is kept in RAM and is lost on power cycle; there is no SD-card blackbox yet.
-- MOTOR_POLE_PAIRS (15) and the nominal battery capacity (30 Ah in bms.js) are hardcoded and must be adjusted per motor and pack.
+- `MOTOR_POLE_PAIRS` (`15`) and the nominal battery capacity (`30 Ah` in `bms.js`) are hardcoded and must be adjusted per motor and pack.
 
 ---
+
 ## Future Improvements
+
 - Over-the-air (OTA) firmware updates via the web UI
 - Non-volatile fault history and an SD-card / ring-buffer blackbox for post-mortem analysis
 - Configurable CAN IDs and VESC baud rate from the Settings page
 - Derating curves editable by the admin from the web UI
 
+---
+
 ## Part of a larger system
- 
-This repository is the vehicle-side controller of a two-unit EV model. The battery side is a separate project:
- 
-- **Distributed lead-acid BMS** (five local monitors, central controller, contactor): [BMS-Lead-acid-battery]. It publishes the `0x200` and `0x201` frames decoded.
- 
+
+This repository is the vehicle-side controller of a two-unit EV model. The battery side is a separate
+project, a distributed lead-acid BMS built by a teammate, which publishes the `0x200` and `0x201`
+frames decoded here.
+
 ## License
- 
+
 MIT. See [LICENSE](LICENSE).
