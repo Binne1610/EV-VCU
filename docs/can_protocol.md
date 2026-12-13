@@ -24,6 +24,9 @@
   - Ngoài ra `cmd = 8` (`CAN_PACKET_PROCESS_SHORT_BUFFER`) cũng trích xuất `fault_code` trực tiếp nếu phản hồi ngắn (`echoCmd == 50` tại `data[7]`, `echoCmd == 4` tại `data[3]`).
 - **Truy vấn `COMM_GET_VALUES`:** ESP32 gửi frame `cmd = 8` tới ID `0x00000805` với payload 3 byte `[ESP32_CAN_ID=10, send_reply=0x01, COMM_GET_VALUES=0x04]` ở tần số **5 Hz (mỗi 200 ms)** để bắt lỗi thoáng qua.
 
+<p align="center"><img src="images/can-capture-status.png" width="760" alt="CAN Monitor decoding VESC STATUS frames"></p>
+<p align="center"><em>Hình 1. Trang CAN Monitor trên dashboard giải mã các frame STATUS_1, 2, 4, 5, 6 của VESC (ID mở rộng 0x…905, 0xE05, 0x1005, 0x1B05, 0x3A05) và frame PROCESS_RX_BUFFER (0x70A).</em></p>
+
 ---
 
 ## 2. Frame gửi tới VESC (lệnh)
@@ -55,3 +58,9 @@
   - `CanRouter::task()` dùng `receive(..., 1000 ms)` (không dùng `portMAX_DELAY`) để thoát ra feed Task Watchdog (`esp_task_wdt_reset()`) định kỳ khi bus rảnh.
   - **VESC timeout:** quá **1.5 s** (`1,500,000 µs`) không nhận được frame → đánh dấu `connected = false` → `throttle_task` bật **Lockout** (cắt dòng về `0 A` ngay lập tức và buộc qua lại Safety-Start).
   - **BMS timeout:** quá **2.0 s** (`2,000,000 µs`) không nhận được frame → đánh dấu `connected = false`.
+
+<p align="center"><img src="images/can-loss-lockout.png" width="760" alt="Dashboard after CAN link loss"></p>
+<p align="center"><em>Hình 2. Dashboard sau khi mất link CAN: Controller, Motor, CAN Bus và Fault đều hiển thị Offline, dòng và tốc độ về 0.</em></p>
+
+<p align="center"><img src="images/verify-bms-integration.png" width="760" alt="BMS data decoded from CAN"></p>
+<p align="center"><em>Hình 3. Trang BMS Data giải mã các frame <code>0x200</code> và <code>0x201</code>.</em></p>
