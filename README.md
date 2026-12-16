@@ -79,7 +79,7 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 ### 1.1 Overall layout
 
 <p align="center"><img src="docs/images/arch-system-layout.png" width="840" alt="Overall layout of the supervisory controller"></p>
-<p align="center"><em>Figure 1. Overall layout. Labels are in Vietnamese: <b>Tay ga</b> = throttle, <b>Công tắc ON/OFF</b> = ON/OFF switch, <b>Công tắc đảo chiều</b> = forward/reverse switch, <b>Công tắc phanh</b> = brake switch, <b>Bộ điều khiển giám sát xe điện</b> = EV supervisory controller (this project), <b>Bộ quản lý pin</b> = BMS.</em></p>
+<p align="center"><em>Figure 1. Overall layout
 
 - The supervisory controller reads the throttle, the forward/reverse switch and the brake switch, and is powered through the ON/OFF switch.
 - It talks to the motor controller (VESC) and the BMS over one **CAN bus** (CAN H / CAN L, 500 kbps, 120 Ω termination at both ends).
@@ -160,25 +160,35 @@ Default safety thresholds are tuned for the voltage sag of the pack in use (the 
 
 ### 3.1 Software requirements
 
-| ID | Requirement | Evidence |
-| :-: | :--- | :--- |
-| **Functional** | | |
-| F1 | Read the throttle (analog), brake and forward/reverse inputs and convert them to a target motor current | [Demo 2](#demo) |
-| F2 | Send current, brake, duty and RPM commands to the VESC over CAN | [Demo](#demo), [test 8](docs/verification.md#8-normal-drive) |
-| F3 | Receive and decode VESC telemetry and fault codes, and BMS pack data | [Test 6](docs/verification.md#6-vesc-fault-path), [test 7](docs/verification.md#7-bms-integration) |
-| F4 | Warn, derate or cut the current when battery voltage, MOSFET temperature or speed exceed their thresholds | Voltage: [tests 2 and 3](docs/verification.md#2-current-limit-formula). Speed: see [known issues](#vi-limitations-and-known-issues) |
-| F5 | Cut the current on a VESC fault or a CAN link loss, and require the safety-start interlock before driving again | [Test 6](docs/verification.md#6-vesc-fault-path) (link-loss time not measured) |
-| F6 | Let admin users drive from the web UI, change limits and trigger an emergency stop; guests are read-only | [Demo 1](#demo), [test 5](docs/verification.md#5-emergency-stop) |
-| F7 | Show live telemetry on a web dashboard | [Tests 7 and 8](docs/verification.md#7-bms-integration) |
-| **Technology** | | |
-| T1 | ESP-IDF v5.x (C/C++) with FreeRTOS, organized as components | [3.3 Project structure](#33-project-structure) |
-| T2 | CAN at 500 kbps: VESC on 29-bit extended IDs, BMS on 11-bit standard IDs | [Test 7](docs/verification.md#7-bms-integration), [CAN protocol](docs/can_protocol.md) |
-| T3 | Wi-Fi access point with an embedded HTTP / WebSocket server and session authentication | [Demo](#demo) |
-| T4 | Limits and CAN settings stored in non-volatile memory (NVS) | |
-| **Performance** | | |
-| P1 | Control period 20 ms (50 Hz) | [Test 1](docs/verification.md#1-task-periods) |
-| P2 | Monitoring and web update period 200 ms (5 Hz) | [Test 1](docs/verification.md#1-task-periods) |
-| P3 | Link timeouts: VESC 1.5 s, BMS 2.0 s | Not measured |
+The supervisory controller is one of the two units of the system. It links the driver, the motor controller and the battery management system (BMS) on a shared CAN network. Its requirements are grouped into functional, technology and performance requirements. Results against them are in [V. Verification](#v-verification).
+
+**Table 3.1.1. Functional requirements**
+
+| Group | Requirement |
+| :--- | :--- |
+| Monitoring: battery | Voltage, current, temperature and SOC of the pack, and voltage, temperature and SOC of each battery |
+| Monitoring: motor and motor controller | Throttle voltage, motor current, motor speed, duty cycle and controller temperature |
+| Monitoring: vehicle | Speed, forward / reverse / stop state and brake state |
+| Protection | When a parameter exceeds its threshold: raise a warning, automatically limit speed, current and power, or cut the motor |
+| Control | Allow or cut off control, and stop the vehicle in an emergency when an abnormal event occurs |
+
+**Table 3.1.2. Technology requirements**
+
+| Item | Requirement |
+| :--- | :--- |
+| Link to the BMS | CAN 2.0A |
+| Link to the motor controller | CAN 2.0B, with the Flipsky 75100 |
+| CAN bus | One shared bus at 500 kbit/s |
+| User interface | Monitoring and control through a web interface over Wi-Fi |
+| Software platform | ESP32 with ESP-IDF (C/C++), component-based, running FreeRTOS |
+
+**Table 3.1.3. Performance requirements**
+
+| Specification | Value |
+| :--- | :--- |
+| Control period | 20 ms (50 Hz) |
+| Monitoring and web display period | 200 ms (5 Hz) |
+| Controller board size | 120 × 80 mm |
 
 ### 3.2 Code structure
 
