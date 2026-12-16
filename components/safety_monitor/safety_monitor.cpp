@@ -116,7 +116,7 @@ float safety_monitor_apply_derating(
   if (ctx->state >= SAFETY_STATE_LIMP_HOME) {
     hold_limp = (t->input_voltage < v_in_cutoff_start + hys_v) ||
                 (t->temp_fet > temp_cutoff_start - hys_t) ||
-                (fabs(t->rpm) > erpm_max - hys_rpm);
+                (erpm_now > erpm_max - hys_rpm);
   }
 
   safety_state_t raw_state = SAFETY_STATE_NORMAL;
