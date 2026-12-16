@@ -256,7 +256,7 @@ EV-VCU/
 - **Safety-start interlock:** throttle must be `< 2%` at boot and after every lockout release, to prevent unintended acceleration.
 - **Hardware and link lockout:** current is cut to `0 A` immediately (bypassing slew ramping) on an active VESC fault or a CAN link timeout (`> 1.5 s`).
 - **Supervisory derating FSM** (`NORMAL` → `WARNING` → `LIMP_HOME` → `EMERGENCY`). The dashboard shows `WARNING` as `ALARM`.
-  - Current is derated linearly under **low battery voltage**, **MOSFET over-temperature** and **overspeed (ERPM)**.
+  - Current is derated linearly under **low battery voltage**, **MOSFET over-temperature** and **overspeed (ERPM)** via `derate_factor = floor_factor + Ratio × (1 − floor_factor)` (`I_limit = I_min + Ratio × (I_max − I_min)`), with `floor_factor = min(1.0, 1.2 A / I_max)`. See [safety_fsm.md](docs/safety_fsm.md#4-end-to-end-calculation-from-throttle-input-to-can-current-command) for the full step-by-step equations.
   - **Two-layer hysteresis:** value-hysteresis margins (`+1 V`, `−5 °C`, `−5 %` ERPM via `hold_limp`) plus a **2 s continuous-recovery timer** (`recover_since_us`) that steps down one level at a time (`LIMP_HOME → WARNING → NORMAL`) to prevent chattering.
   - **Emergency latch:** `EMERGENCY` stays latched until an admin resets it explicitly.
 
@@ -270,6 +270,7 @@ EV-VCU/
 | **Sport (`2`)** | `1.0x` (40 A) | `1.0x` (60k ERPM) | `2.0x` (120 A/s) | Faster throttle response within safe limits |
 
 - **Brake priority:** physical or virtual braking overrides the drive-mode multipliers and applies `brake_current_a` (`20 A`) at `2.0x` the base slew rate.
+- **Discrete slew-rate limiter (physical throttle):** bounds current change per 20 ms cycle by `ΔI_max = (Slew_base × mode_slew_mul) × dt`, updating `I_out[k] = I_out[k−1] + clamp(I_target_clamped − I_out[k−1], −ΔI_max, +ΔI_max)`.
 - **Virtual mode (web override):** remote Current / Duty / ERPM commands with a **60 s** WebSocket inactivity timeout.
 - **NVS persistence:** soft limits and CAN pinouts are stored in the `motor_cfg` / `storage` namespaces.
 

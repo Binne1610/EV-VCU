@@ -35,32 +35,71 @@ mode with a 40 A limit).
 > The temperature thresholds are stored under the name `temp_motor_*` in the configuration but
 > are compared with the **MOSFET** temperature (`temp_fet`).
 
-## 4. Derate factor
-`derate_factor = min(derate_V, derate_T, derate_speed)`. Each term is `1.0` when its limit is not
-exceeded, and is interpolated between `floor_factor` and `1.0` inside its derating region:
-`derate = floor_factor + ratio × (1 − floor_factor)`.
+## 4. End-to-end calculation: from throttle input to CAN current command
 
-**Battery voltage (`Vbat`).** Start threshold `v_start_eff` is `42.0 V`, or `43.0 V` when the
-current state is `LIMP_HOME` or worse:
-- `Vbat ≥ v_start_eff`: `derate_V = 1.0`
-- `39.0 V < Vbat < v_start_eff`: `ratio = (Vbat − 39.0) / (42.0 − 39.0)`, clamped to at most `1.0`
-- `37.0 V < Vbat ≤ 39.0 V`: `derate_V = floor_factor`
-- `Vbat ≤ 37.0 V` (`v_in_cutoff_end − 2.0 V`): `derate_V = 0.0`
+Each 50 Hz control cycle (`dt ≈ 0.02 s`), `throttle_control_update()` and `safety_monitor_apply_derating()` compute the final motor current command `I_out[k]` in five sequential steps:
 
-**MOSFET temperature (`T_fet`).** Start threshold `t_start_eff` is `85 °C`, or `80 °C` when the
-state is `LIMP_HOME` or worse:
-- `T_fet ≤ t_start_eff`: `derate_T = 1.0`
-- `85 °C < T_fet < 100 °C`: `ratio = (100 − T_fet) / (100 − 85)`, clamped to at most `1.0`
-- `100 °C ≤ T_fet < 110 °C`: `derate_T = floor_factor`
-- `T_fet ≥ 110 °C` (`temp_cutoff_end + 10 °C`): `derate_T = 0.0`
+### Step 1 — Effective mode limits (`throttle_control`)
+The configured base limits are scaled by the active drive-mode multipliers (`Eco`, `Normal`, `Sport`):
+```text
+I_max_mode    = max_current_forward_a × mode_current_mul   (reverse uses max_current_reverse_a × mode_current_mul)
+ERPM_max_mode = erpm_max × mode_erpm_mul
+Slew_mode     = max_current_slew_a_per_s × mode_slew_mul
+floor_factor  = min(1.0, 1.2 A / I_max_mode)
+```
 
-**Speed.** Uses electrical speed `erpm_now = |t->rpm| × MOTOR_POLE_PAIRS` (`15` pole pairs). Start threshold is `erpm_max × mode_erpm_mul`, or `0.95×` that value when the state is `LIMP_HOME` or worse. With `over = erpm_now − erpm_max` and a window of `10 % × erpm_max`:
-- Below the threshold: `derate_speed = 1.0`
-- `0 % ≤ over < 10 %`: `ratio = (window − over) / window`, clamped to at most `1.0`
-- `10 % ≤ over < 15 %`: `derate_speed = floor_factor`
-- `over ≥ 15 %`: `derate_speed = 0.0`
+### Step 2 — Normalized position `Ratio` and `derate_factor` (`safety_monitor`)
+For each supervised quantity (`Vbat`, `T_fet`, `erpm_now`), a normalized position `Ratio ∈ [0, 1]` is computed inside its derating band (`X_Start` to `X_End`), then mapped onto `[floor_factor, 1.0]`:
+```text
+Ratio  = clamp((X_now − X_End) / (X_Start − X_End), 0.0, 1.0)
+derate = floor_factor + Ratio × (1.0 − floor_factor)
+```
+The overall derating factor is the most restrictive of the three channels:
+```text
+derate_factor = min(derate_V, derate_T, derate_speed)      (or 0.0 in EMERGENCY)
+```
+> **Note (`Ratio` vs. `derate_factor`):** `Ratio` is the normalized position between the start and end thresholds (`0` at `X_End`, `1` at `X_Start`), whereas `derate_factor = I_limit / I_max_mode` is the actual current multiplier logged by `CSV_PLOT`. They are equal only when `floor_factor = 0`.
 
-Inside any value-hysteresis band (`42.0–43.0 V`, `80–85 °C`, or `0.95–1.0× erpm_max` while `state >= LIMP_HOME`), `ratio` is clamped to `1.0` so drive current is not reduced, while `hold_limp` keeps the FSM state at `LIMP_HOME` until the parameter recovers past the hysteresis margin.
+**Channel formulas:**
+- **Battery voltage (`Vbat`):** `v_start_eff` is `42.0 V` (`43.0 V` when `state >= LIMP_HOME`):
+  - `Vbat ≥ v_start_eff`: `derate_V = 1.0`
+  - `39.0 V < Vbat < v_start_eff`: `Ratio = clamp((Vbat − 39.0) / (42.0 − 39.0), 0.0, 1.0)` → `derate_V = floor_factor + Ratio × (1.0 − floor_factor)`
+  - `37.0 V < Vbat ≤ 39.0 V`: `derate_V = floor_factor`
+  - `Vbat ≤ 37.0 V` (`v_in_cutoff_end − 2.0 V`): `derate_V = 0.0` (triggers `EMERGENCY`)
+- **MOSFET temperature (`T_fet`):** `t_start_eff` is `85 °C` (`80 °C` when `state >= LIMP_HOME`):
+  - `T_fet ≤ t_start_eff`: `derate_T = 1.0`
+  - `85 °C < T_fet < 100 °C`: `Ratio = clamp((100.0 − T_fet) / (100.0 − 85.0), 0.0, 1.0)` → `derate_T = floor_factor + Ratio × (1.0 − floor_factor)`
+  - `100 °C ≤ T_fet < 110 °C`: `derate_T = floor_factor`
+  - `T_fet ≥ 110 °C` (`temp_cutoff_end + 10 °C`): `derate_T = 0.0` (triggers `EMERGENCY`)
+- **Speed (`erpm_now = |t->rpm| × MOTOR_POLE_PAIRS`, 15 pole pairs):** `rpm_start_eff` is `ERPM_max_mode` (`0.95×` when `state >= LIMP_HOME`), with `over = erpm_now − ERPM_max_mode` and `window = 0.10 × ERPM_max_mode`:
+  - `erpm_now ≤ rpm_start_eff`: `derate_speed = 1.0`
+  - `0 ≤ over < window`: `Ratio = clamp((window − over) / window, 0.0, 1.0)` → `derate_speed = floor_factor + Ratio × (1.0 − floor_factor)`
+  - `window ≤ over < 0.15 × ERPM_max_mode`: `derate_speed = floor_factor`
+  - `over ≥ 0.15 × ERPM_max_mode`: `derate_speed = 0.0` (triggers `EMERGENCY`)
+
+Inside any value-hysteresis band (`42.0–43.0 V`, `80–85 °C`, or `0.95–1.0× ERPM_max_mode` while `state >= LIMP_HOME`), `Ratio` is clamped to `1.0` so drive current is not reduced, while `hold_limp` keeps the FSM state at `LIMP_HOME` until the parameter recovers past the hysteresis margin.
+
+### Step 3 — Current ceiling and clamping (`throttle_control`)
+The raw target current `I_target = throttle_frac × I_max_mode` (or virtual target) is clamped by the derated ceiling `I_limit`:
+```text
+I_limit          = I_max_mode × derate_factor = I_min + Ratio × (I_max_mode − I_min)
+I_target_clamped = clamp(I_target, −I_limit, +I_limit)
+```
+
+### Step 4 — Discrete-time slew-rate limiter (physical throttle)
+To prevent mechanical jerks and current spikes, the change per 20 ms cycle is bounded by `ΔI_max`:
+```text
+ΔI_max   = Slew_mode × dt
+I_out[k] = I_out[k−1] + clamp(I_target_clamped − I_out[k−1], −ΔI_max, +ΔI_max)
+```
+*(In Virtual Mode `MODE_CURRENT`, `I_target_clamped` is sent directly without slew ramping; when braking is active, `brake_current_a` ramps at `2.0 × max_current_slew_a_per_s`.)*
+
+### Worked example (Verification Test 2)
+With `I_max = 1.5 A`, `I_min = 1.2 A`, `V_start = 58.0 V`, `V_end = 56.0 V`, and `Vbat = 57.7 V`:
+1. `floor_factor = 1.2 / 1.5 = 0.80`
+2. `Ratio = (57.7 − 56.0) / (58.0 − 56.0) = 0.85`
+3. `derate_factor = 0.80 + 0.85 × (1.0 − 0.80) = 0.97`
+4. `I_limit = 1.5 × 0.97 = 1.455 A` (equivalently `1.2 + 0.85 × (1.5 − 1.2) = 1.455 A`)
 
 ## 5. State classification
 Every cycle the code derives a raw state from `derate_factor`, `hold_limp`, and the alarm thresholds:

@@ -26,14 +26,14 @@ Back to the [README](../README.md#v-verification).
 <p align="center"><img src="images/verify-current-limit.png" width="760" alt="Current limit versus battery voltage"></p>
 <p align="center"><em>Figure 2. Current limit reported by the firmware at each test voltage.</em></p>
 
-**Result.** `I_limit = Imin + Ratio × (Imax − Imin)`, with `Ratio = (V − Vend) / (Vstart − Vend)` clamped to 0–1.
+**Result.** The firmware computes `floor_factor = Imin / Imax = 1.2 / 1.5 = 0.80`, then `Ratio = clamp((V − Vend) / (Vstart − Vend), 0, 1)`, `derate_factor = floor_factor + Ratio × (1 − floor_factor)`, and finally `I_limit = Imax × derate_factor = Imin + Ratio × (Imax − Imin)`.
 
-| Battery voltage | Ratio | Expected I_limit | Measured I_limit |
-|:---:|:---:|:---:|:---:|
-| 59.0 V | 1.00 | 1.500 A | 1.500 A |
-| 57.7 V | 0.85 | 1.455 A | 1.460 A |
-| 56.3 V | 0.15 | 1.245 A | 1.250 A |
-| 55.2 V | 0.00 | 1.200 A | 1.200 A |
+| Battery voltage | `Ratio` | `derate_factor` | Expected `I_limit` | Measured `I_limit` |
+|:---:|:---:|:---:|:---:|:---:|
+| 59.0 V | 1.00 | 1.000 | 1.500 A | 1.500 A |
+| 57.7 V | 0.85 | 0.970 | 1.455 A | 1.460 A |
+| 56.3 V | 0.15 | 0.830 | 1.245 A | 1.250 A |
+| 55.2 V | 0.00 | 0.800 | 1.200 A | 1.200 A |
 
 **What it shows.** The measured limit is within 0.005 A of the formula at every point. It falls linearly between the two voltage thresholds and never drops below Imin, so the vehicle keeps a minimum drive current instead of cutting out abruptly.
 
@@ -59,9 +59,9 @@ Back to the [README](../README.md#v-verification).
 <p align="center"><img src="images/verify-hysteresis.png" width="760" alt="Derate factor under voltage noise"></p>
 <p align="center"><em>Figure 4. Battery voltage (green, left axis) and derate factor (blue, right axis) under ripple.</em></p>
 
-**Result.** The derate factor stayed nearly constant at about 0.87 while the input varied by 0.4 V.
+**Result.** The `derate_factor` (`I_limit / I_max`) stayed nearly constant at about 0.87 while the input varied by 0.4 V.
 
-**What it shows.** The current limit does not follow small voltage ripple in this operating region. A constant factor can also come from the floor clamp (Vbat below Cutoff_End), so this test alone does not demonstrate the 2 s settle time; that behaviour was not verified separately.
+**What it shows.** `derate_factor` is the post-floor current multiplier (`floor_factor + Ratio × (1 − floor_factor)`), not the raw `Ratio` (and note the right-axis label in Figure 4 reads `Dòng điện (A)` from the capture template, though the plotted series is dimensionless `derate_factor`). The current limit does not follow small voltage ripple in this operating region. A constant factor can also come from the floor clamp (`Vbat` below `Cutoff_End`), so this test alone does not demonstrate the 2 s settle time; that behaviour was verified separately in host unit tests.
 
 ---
 
