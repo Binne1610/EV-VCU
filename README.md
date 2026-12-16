@@ -255,9 +255,9 @@ EV-VCU/
 ### 3.9 Multi-layer safety state machine (`safety_monitor`)
 - **Safety-start interlock:** throttle must be `< 2%` at boot and after every lockout release, to prevent unintended acceleration.
 - **Hardware and link lockout:** current is cut to `0 A` immediately (bypassing slew ramping) on an active VESC fault or a CAN link timeout (`> 1.5 s`).
-- **Supervisory derating FSM** (`NORMAL` → `WARNING` → `LIMP_HOME` → `EMERGENCY`). The dashboard shows `WARNING` as `ALARM`.
+- **Supervisory derating FSM** (`NORMAL` → `ALARM` → `LIMP_HOME` → `EMERGENCY`).
   - Current is derated linearly under **low battery voltage**, **MOSFET over-temperature** and **overspeed (ERPM)** via `derate_factor = floor_factor + Ratio × (1 − floor_factor)` (`I_limit = I_min + Ratio × (I_max − I_min)`), with `floor_factor = min(1.0, 1.2 A / I_max)`. See [safety_fsm.md](docs/safety_fsm.md#4-end-to-end-calculation-from-throttle-input-to-can-current-command) for the full step-by-step equations.
-  - **Two-layer hysteresis:** value-hysteresis margins (`+1 V`, `−5 °C`, `−5 %` ERPM via `hold_limp`) plus a **2 s continuous-recovery timer** (`recover_since_us`) that steps down one level at a time (`LIMP_HOME → WARNING → NORMAL`) to prevent chattering.
+  - **Two-layer hysteresis:** value-hysteresis margins (`+1 V`, `−5 °C`, `−5 %` ERPM via `hold_limp`) plus a **2 s continuous-recovery timer** (`recover_since_us`) that steps down one level at a time (`LIMP_HOME → ALARM → NORMAL`) to prevent chattering.
   - **Emergency latch:** `EMERGENCY` stays latched until an admin resets it explicitly.
 
 ### 3.10 Drive modes and slew-rate limiting (`motor_control`)
