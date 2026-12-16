@@ -76,42 +76,33 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 
 ## System Architecture
 
-```mermaid
-flowchart LR
-    subgraph Inputs["Physical & Remote Inputs"]
-        TH["Analog Throttle\n(GPIO34 / ADC1_CH6)"]
-        SW["Brake / Fwd / Rev\n(GPIO18, 19, 23)"]
-        WEB_IN["Web Dashboard\n(Virtual Throttle / Modes)"]
-    end
+### Overall layout
 
-    subgraph ESP32["ESP32 Firmware (FreeRTOS)"]
-        MC["motor_control\n50 Hz Loop + Slew Limiter\nEco / Normal / Sport"]
-        SM["safety_monitor\nDerating + Latch FSM"]
-        CR["can_core\nCanDriver + CanRouter\n(500 kbps TWAI)"]
-        VC["vesc_can\nTelemetry + 5 Hz Poll"]
-        BC["bms_can\nPack & Status Decoder"]
-        WS["web + wifi\nHTTP + WebSocket Server"]
-    end
+<p align="center"><img src="docs/images/arch-system-layout.png" width="840" alt="Overall layout of the supervisory controller"></p>
+<p align="center"><em>Figure 1. Overall layout. Labels are in Vietnamese: <b>Tay ga</b> = throttle, <b>Công tắc ON/OFF</b> = ON/OFF switch, <b>Công tắc đảo chiều</b> = forward/reverse switch, <b>Công tắc phanh</b> = brake switch, <b>Bộ điều khiển giám sát xe điện</b> = EV supervisory controller (this project), <b>Bộ quản lý pin</b> = BMS.</em></p>
 
-    subgraph Bus["CAN Bus (GPIO21 TX / GPIO22 RX)"]
-        VESC["VESC Motor Controller\n(Extended 29-bit ID)"]
-        BMS["Battery Management System\n(Standard 11-bit ID)"]
-    end
+- The supervisory controller reads the throttle, the forward/reverse switch and the brake switch, and is powered through the ON/OFF switch.
+- It talks to the motor controller (VESC) and the BMS over one **CAN bus** (CAN H / CAN L, 500 kbps, 120 Ω termination at both ends).
+- A web dashboard connects over **Wi-Fi** to monitor the vehicle and, for admin users, to send commands and change limits.
 
-    TH --> MC
-    SW --> MC
-    WEB_IN <-->|JSON / WebSocket| WS
-    WS <--> MC
-    MC <--> SM
-    MC -->|Set Current / Brake / Duty / RPM| CR
-    CR <-->|TWAI| VESC
-    CR <-->|TWAI| BMS
-    CR -->|EXT Frames| VC
-    CR -->|STD Frames| BC
-    VC --> SM
-    VC --> WS
-    BC --> WS
-```
+### Functional block diagram
+
+<p align="center"><img src="docs/images/arch-functional-blocks.png" width="760" alt="Functional block diagram"></p>
+<p align="center"><em>Figure 2. Functional block diagram, in four layers (top to bottom): user interface, control-signal block, signal processor, actuator.</em></p>
+
+| Layer | Content |
+| :--- | :--- |
+| User interface | Web server. Receives set speed, set current and protection thresholds from the user; returns battery current and voltage, motor current, RPM, temperature (motor / MOSFET) and fault status |
+| Control-signal block | Throttle through a voltage divider into the ADC; R/N/D selector and brake switch into digital inputs |
+| Signal processor | ESP32 microcontroller with a CAN transceiver module (RX / TX) |
+| Actuator | Motor driver (VESC) powering the BLDC motor |
+
+### Development process (V-model)
+
+<p align="center"><img src="docs/images/arch-v-model.png" width="840" alt="V-model of the project"></p>
+<p align="center"><em>Figure 3. V-model followed by the project. Colored dots mark which team member built each unit.</em></p>
+
+The project follows a V-model: design requirements, overall layout, detailed design of the two units (the distributed BMS and this supervisory controller) and fabrication on the left side; unit test, integration test and acceptance test on the right side. The [verification report](docs/verification.md) covers the right side for this unit.
 
 ---
 
@@ -130,6 +121,13 @@ flowchart LR
 
 > **Neutral gear:** engaged automatically when neither the Forward nor the Reverse switch is active.
 
+### Wiring
+
+<p align="center"><img src="docs/images/arch-wiring-diagram.png" width="760" alt="Wiring of the motor controller and supervisory controller"></p>
+<p align="center"><em>Figure 4. Wiring on the test panel (Vietnamese labels: <b>Bộ điều khiển motor</b> = motor controller, <b>Bộ điều khiển giám sát</b> = supervisory controller, <b>Phanh</b> = brake, <b>Chân ga</b> = throttle pedal, <b>Hạ áp</b> = step-down converter, <b>Cầu chì</b> = fuse, <b>VĐK</b> = microcontroller).</em></p>
+
+The motor controller connects to the motor through a 12-pin connector (3 phase wires and 5 Hall-sensor wires). The supervisory controller uses a 10-pin connector for CAN, throttle, R/N/D selector, brake and power, with a step-down converter and a fuse on its supply.
+
 ### Test platform
 
 | Component | Used in this project |
@@ -146,6 +144,11 @@ Default safety thresholds are tuned for the voltage sag of the pack in use (the 
 
 ## Software Design
 
+### Code structure
+
+<p align="center"><img src="docs/images/arch-code-structure.png" width="900" alt="Code structure and data flow between modules"></p>
+<p align="center"><em>Figure 5. Modules and data flow. (1) throttle and switch signals into <code>MotorApp</code>; (2) VESC data (RPM, temperature, voltage) to <code>SafetyMonitor</code>; (3) derate factor back to <code>MotorApp</code>; (4) target current to <code>VescCan</code>; (5) CAN frames transmitted and received by <code>CanRouter</code>; (6) data pushed to the dashboard at 5 Hz; (7) admin limits applied from the web UI.</em></p>
+
 ### Task model (FreeRTOS)
 
 | Task | Priority | Period | Role |
@@ -154,6 +157,21 @@ Default safety thresholds are tuned for the voltage sag of the pack in use (the 
 | `can_router` | 5 | Event-driven (1 s RX timeout) | Routes STD / EXT frames, feeds the watchdog |
 | `can_status` | 3 | 2 s | Detects `BUS_OFF` and starts recovery |
 | `ws_bcast` | 1 | 200 ms | Telemetry broadcast to the dashboard over WebSocket |
+
+### Task timing
+
+<p align="center"><img src="docs/images/arch-task-timing.png" width="840" alt="Timing diagram of the FreeRTOS tasks"></p>
+<p align="center"><em>Figure 6. Timing diagram of the tasks. CONTROL (priority 5) runs every 20 ms, WS_BCAST (priority 1) every 200 ms and CAN_STATUS (priority 3) every 2000 ms. CAN_ROUTER (priority 5) decodes frames as they arrive; web commands arrive asynchronously.</em></p>
+
+### Command processing chain
+
+<p align="center"><img src="docs/images/arch-control-sequence.png" width="840" alt="Command processing chain in the control loop"></p>
+<p align="center"><em>Figure 7. Each control cycle: throttle or web command, drive-mode multipliers, safety monitor (derating), current ceiling clamp, slew-rate limiter, current command sent over CAN.</em></p>
+
+### Operating states
+
+<p align="center"><img src="docs/images/arch-operating-states.png" width="620" alt="Operating state transitions"></p>
+<p align="center"><em>Figure 8. Operating states. The system starts in LOCKOUT; unlocking enters SAFETY_START, which waits for the throttle to be below 2 % before moving to IDLE. From IDLE it moves between FORWARD, REVERSE and BRAKE. A fault or CAN link loss returns it to LOCKOUT.</em></p>
 
 ### 1. Dual-protocol CAN router (`can_core`, `vesc_can`, `bms_can`)
 - **500 kbps TWAI driver** with non-blocking TX (`0`-tick timeout) to prevent CPU stalls when the bus is offline, plus automatic `BUS_OFF` detection and recovery.
