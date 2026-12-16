@@ -113,7 +113,7 @@ Every cycle the code derives a raw state from `derate_factor`, `hold_limp`, and 
 Speed has no alarm threshold of its own; it acts only through `derate_factor`.
 
 <p align="center"><img src="images/fsm-state-classification.png" width="520" alt="Flowchart classifying the supervision level"></p>
-<p align="center"><em>Figure 1. Classification flowchart: CAN data is compared with the thresholds and mapped to NORMAL, ALARM (<code>WARNING</code> in the code), LIMP-HOME or EMERGENCY SHUTDOWN.</em></p>
+<p align="center"><em>Figure 1. Classification flowchart: CAN data is compared with the thresholds and mapped to NORMAL, ALARM, LIMP-HOME or EMERGENCY SHUTDOWN.</em></p>
 
 ## 6. State transitions
 
