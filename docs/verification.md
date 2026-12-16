@@ -2,7 +2,7 @@
 
 Measured on the bench with a 60 V battery pack, a VESC Flipsky 75100 V2 and a QS260 1500 W BLDC motor. Measured via ESP32 serial telemetry (`CSV_PLOT` / `ESP_LOGI`), the web dashboard, and an oscilloscope / PCAN-View. Threshold tests were run without motor load, with thresholds shifted to emulate a weak battery.
 
-Back to the [README](../README.md#verification).
+Back to the [README](../README.md#v-verification).
 
 ---
 
