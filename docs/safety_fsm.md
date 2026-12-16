@@ -1,100 +1,134 @@
 # Safety Monitor
 
-Mô tả hành vi của `components/safety_monitor`. `throttle_control` gọi
-`safety_monitor_apply_derating()` mỗi chu kỳ 50 Hz; hàm trả về dòng cho phép
-`target_current × derate_factor`, hoặc `0 A` khi ở `EMERGENCY`.
+This document describes the behavior of `components/safety_monitor` as implemented. Every
+50 Hz control cycle, `throttle_control` calls `safety_monitor_apply_derating()`. The function
+returns the allowed current, `target_current × derate_factor`, or `0 A` in `EMERGENCY`.
 
-## 1. Điều kiện khóa ngay (bỏ qua slew, dòng = 0 A)
-Xử lý trong `throttle_control`, độc lập với FSM bên dưới:
-- Lỗi VESC đang hoạt động (`t.fault_code != 0`)
-- Mất link CAN quá 1.5 s (`!t.connected`)
+## 1. Immediate lockout (bypasses slew, current = 0 A)
+Handled in `throttle_control`, independently of the FSM below:
+- An active VESC fault (`t.fault_code != 0`)
+- A CAN link loss longer than 1.5 s (`!t.connected`)
 
-Khi khóa: dòng và dòng phanh về `0 A` ngay lập tức, và cờ Safety-Start bị xóa. Khi mở khóa,
-`safety_monitor_reset()` đưa FSM về `NORMAL` và hệ thống chờ qua lại Safety-Start.
+While locked, the drive and brake currents are forced to `0 A` immediately and the safety-start
+flag is cleared. When the lockout is released, `safety_monitor_reset()` returns the FSM to
+`NORMAL` and the system must pass the safety-start interlock again.
 
 ## 2. Safety-start interlock
-Cần ga `< 2%` (`throttle_frac < 0.02f`) khi khởi động và sau mỗi lần mở khóa. Nếu chưa đạt, đầu
-ra luôn bị giữ ở `0 A`.
+The throttle must be below 2 % (`throttle_frac < 0.02f`) at boot and after every lockout
+release. Until then the output stays at `0 A`.
 
-## 3. Tham số
-Ngưỡng mặc định, dùng khi chưa có cấu hình trong NVS hoặc chưa ghi đè từ Web UI:
+## 3. Parameters
+Default thresholds, used when no value is stored in NVS or set from the web UI:
 
-| Tham số | Mặc định |
-|---------|----------|
+| Parameter | Default |
+|-----------|---------|
 | `v_in_alarm` | 45.0 V |
 | `v_in_cutoff_start` / `v_in_cutoff_end` | 42.0 V / 39.0 V |
 | `temp_alarm` | 75.0 °C |
 | `temp_cutoff_start` / `temp_cutoff_end` | 85.0 °C / 100.0 °C |
-| `erpm_max` | 60,000 (nhân `0.6` ở chế độ Eco còn 36,000) |
+| `erpm_max` | 60,000 (multiplied by `0.6` in Eco mode, giving 36,000) |
 
-Mức sàn: `floor_factor = min(1.0, 1.2 A / max_curr)`, với `max_curr = max_current_forward_a × mode_current_mul`
-(ví dụ `1.2 / 40 = 0.03` ở Normal với giới hạn 40 A).
+Floor: `floor_factor = min(1.0, 1.2 A / max_curr)`, where
+`max_curr = max_current_forward_a × mode_current_mul` (for example `1.2 / 40 = 0.03` in Normal
+mode with a 40 A limit).
 
-> Các ngưỡng nhiệt được lưu với tên `temp_motor_*` trong cấu hình nhưng được so sánh với nhiệt độ
-> **MOSFET** (`temp_fet`).
+> The temperature thresholds are stored under the name `temp_motor_*` in the configuration but
+> are compared with the **MOSFET** temperature (`temp_fet`).
 
-## 4. Tính hệ số derate
-`derate_factor = min(derate_V, derate_T, derate_speed)`. Mỗi thành phần bằng `1.0` khi chưa vi phạm,
-và nội suy tuyến tính giữa `floor_factor` và `1.0` trong vùng giảm dòng:
+## 4. Derate factor
+`derate_factor = min(derate_V, derate_T, derate_speed)`. Each term is `1.0` when its limit is not
+exceeded, and is interpolated between `floor_factor` and `1.0` inside its derating region:
 `derate = floor_factor + ratio × (1 − floor_factor)`.
 
-**Điện áp pin (`Vbat`)**, ngưỡng bắt đầu `v_start_eff` = `42.0 V` (hoặc `43.0 V` khi trạng thái hiện tại là `LIMP_HOME` trở lên):
+**Battery voltage (`Vbat`).** Start threshold `v_start_eff` is `42.0 V`, or `43.0 V` when the
+current state is `LIMP_HOME` or worse:
 - `Vbat ≥ v_start_eff`: `derate_V = 1.0`
-- `39.0 V < Vbat < v_start_eff`: `ratio = (Vbat − 39.0) / (42.0 − 39.0)`, kẹp tối đa `1.0`
+- `39.0 V < Vbat < v_start_eff`: `ratio = (Vbat − 39.0) / (42.0 − 39.0)`, clamped to at most `1.0`
 - `37.0 V < Vbat ≤ 39.0 V`: `derate_V = floor_factor`
 - `Vbat ≤ 37.0 V` (`v_in_cutoff_end − 2.0 V`): `derate_V = 0.0`
 
-**Nhiệt độ MOSFET (`T_fet`)**, ngưỡng bắt đầu `t_start_eff` = `85 °C` (hoặc `80 °C` khi từ `LIMP_HOME` trở lên):
+**MOSFET temperature (`T_fet`).** Start threshold `t_start_eff` is `85 °C`, or `80 °C` when the
+state is `LIMP_HOME` or worse:
 - `T_fet ≤ t_start_eff`: `derate_T = 1.0`
-- `85 °C < T_fet < 100 °C`: `ratio = (100 − T_fet) / (100 − 85)`, kẹp tối đa `1.0`
+- `85 °C < T_fet < 100 °C`: `ratio = (100 − T_fet) / (100 − 85)`, clamped to at most `1.0`
 - `100 °C ≤ T_fet < 110 °C`: `derate_T = floor_factor`
 - `T_fet ≥ 110 °C` (`temp_cutoff_end + 10 °C`): `derate_T = 0.0`
 
-**Tốc độ**, ngưỡng bắt đầu `erpm_max × mode_erpm_mul` (hoặc `0.95×` giá trị đó khi từ `LIMP_HOME` trở lên); `over = |tốc độ| − erpm_max`, cửa sổ `10 % × erpm_max`:
-- Không vượt ngưỡng: `derate_speed = 1.0`
-- `0 % ≤ over < 10 %`: `ratio = (cửa sổ − over) / cửa sổ`
+**Speed.** Start threshold is `erpm_max × mode_erpm_mul`, or `0.95×` that value when the state is
+`LIMP_HOME` or worse. With `over = |speed| − erpm_max` and a window of `10 % × erpm_max`:
+- Below the threshold: `derate_speed = 1.0`
+- `0 % ≤ over < 10 %`: `ratio = (window − over) / window`
 - `10 % ≤ over < 15 %`: `derate_speed = floor_factor`
 - `over ≥ 15 %`: `derate_speed = 0.0`
 
-## 5. Phân loại trạng thái
-Mỗi chu kỳ, từ `derate_factor` và các ngưỡng cảnh báo, mã tính ra trạng thái thô:
+## 5. State classification
+Every cycle the code derives a raw state from `derate_factor` and the alarm thresholds:
 
-| Trạng thái | Điều kiện | Dòng đầu ra |
-|------------|-----------|-------------|
-| **NORMAL** | `derate_factor == 1.0`, `Vbat ≥ v_in_alarm` và `T_fet ≤ temp_alarm` | Không giới hạn thêm |
-| **WARNING** | `derate_factor == 1.0` nhưng `Vbat < v_in_alarm` hoặc `T_fet > temp_alarm` | Không giới hạn thêm (chỉ cảnh báo; giao diện web hiển thị `ALARM`) |
+| State | Condition | Output current |
+|-------|-----------|----------------|
+| **NORMAL** | `derate_factor == 1.0`, `Vbat ≥ v_in_alarm` and `T_fet ≤ temp_alarm` | No additional limit |
+| **WARNING** | `derate_factor == 1.0` but `Vbat < v_in_alarm` or `T_fet > temp_alarm` | No additional limit (warning only; the web UI shows it as `ALARM`) |
 | **LIMP_HOME** | `0 < derate_factor < 1.0` | `target × derate_factor` |
-| **EMERGENCY** | `derate_factor ≤ 0.0` | `0 A`, **latch** |
+| **EMERGENCY** | `derate_factor ≤ 0.0` | `0 A`, **latched** |
 
-Tốc độ không có ngưỡng cảnh báo riêng; nó chỉ ảnh hưởng qua `derate_factor`.
+Speed has no alarm threshold of its own; it acts only through `derate_factor`.
 
-## 6. Chuyển trạng thái
+<p align="center"><img src="images/fsm-state-classification.png" width="520" alt="Flowchart classifying the supervision level"></p>
+<p align="center"><em>Figure 1. Classification flowchart: CAN data is compared with the thresholds and mapped to NORMAL, ALARM (<code>WARNING</code> in the code), LIMP-HOME or EMERGENCY SHUTDOWN. Figure labels are in Vietnamese: <b>Dữ liệu CAN</b> = CAN data, <b>So sánh với ngưỡng?</b> = compare with thresholds?, <b>Đánh giá mức độ</b> = evaluate severity, <b>Mức 1</b> / <b>Mức 2</b> = level 1 / level 2, <b>Cho phép chạy 100% công suất</b> = full power allowed, <b>Bật đèn cảnh báo</b> = warning lamp on, <b>Giảm công suất motor</b> = reduce motor power, <b>Ngắt Pin</b> = cut the battery.</em></p>
 
-```mermaid
-stateDiagram-v2
-    [*] --> NORMAL
-    NORMAL --> WARNING: Vbat < v_alarm hoặc T_fet > temp_alarm
-    NORMAL --> LIMP_HOME: derate_factor < 1
-    WARNING --> LIMP_HOME: derate_factor < 1
-    NORMAL --> EMERGENCY: derate_factor <= 0
-    WARNING --> EMERGENCY: derate_factor <= 0
-    LIMP_HOME --> EMERGENCY: derate_factor <= 0
-    LIMP_HOME --> WARNING: điều kiện hết, đã ở trạng thái >= 2 s
-    LIMP_HOME --> NORMAL: điều kiện hết, đã ở trạng thái >= 2 s
-    WARNING --> NORMAL: điều kiện hết, đã ở trạng thái >= 2 s
-    EMERGENCY --> NORMAL: reset tường minh
-```
+## 6. State transitions
 
-- **Chuyển sang mức nặng hơn:** tức thì, ngay chu kỳ phát hiện.
-- **Chuyển sang mức nhẹ hơn:** chỉ được phép khi hệ thống đã ở trạng thái hiện tại **ít nhất 2 s** (tính từ lúc vào trạng thái đó). Khi đủ 2 s, một chu kỳ có trạng thái thô thấp hơn là đủ để hạ xuống, và có thể nhảy thẳng tới trạng thái thô (ví dụ `LIMP_HOME → NORMAL`, không nhất thiết qua `WARNING`).
-- **EMERGENCY (latch):** dòng bằng `0 A` và không tự thoát khi giá trị đo hồi phục. Chỉ `safety_monitor_reset()` mới đưa về `NORMAL`, được gọi khi: nút **Reset** trên Web UI (`throttle_control_clear_faults()`), mở khóa lockout, hoặc khởi động lại hệ thống.
+<p align="center"><img src="images/fsm-state-transitions.png" width="760" alt="State transition diagram of the safety monitor"></p>
+<p align="center"><em>Figure 2. State transition diagram of the safety monitor (drawn by the authors).</em></p>
 
-## 7. Lý do thiết kế
-- **Thời gian giữ tối thiểu 2 s ở mỗi trạng thái:** khi giảm dòng ở `LIMP_HOME`, điện áp pin thường hồi nhẹ lên (giảm sụt áp `I·R_nội`) hoặc tốc độ giảm ngay. Không có thời gian giữ, hệ thống sẽ dao động liên tục giữa các trạng thái và gây giật xe. Với thiết kế hiện tại, trạng thái không thể hạ cấp nhanh hơn một lần mỗi 2 s.
-- **Mức sàn `floor_factor` (1.2 A):** giữ một dòng kéo tối thiểu trong `LIMP_HOME` thay vì ngắt đột ngột, để xe vẫn di chuyển được ra khỏi vùng nguy hiểm.
-- **Latch `EMERGENCY`:** sau khi chạm ngưỡng nguy hiểm cực đại (sụt áp sâu, quá nhiệt nặng, quá tốc 15 %), tự chạy lại khi thông số vừa hồi có thể gây hỏng phần cứng hoặc mất an toàn cho người lái. Vì vậy phải ngắt `0 A` cho tới khi người vận hành kiểm tra và reset chủ động.
+Labels in Figure 2 (Vietnamese):
 
-## 8. Hạn chế đã biết
-1. **Sai đơn vị ở bảo vệ quá tốc.** `safety_monitor` so sánh `|t->rpm|` với `erpm_max`, nhưng `rpm` là tốc độ cơ học (`ERPM / MOTOR_POLE_PAIRS`, với `15` cặp cực) còn `erpm_max` mặc định là `60,000` ERPM. Vì vậy derating quá tốc chỉ kích hoạt khi tốc độ cơ học vượt `60,000` vòng/phút (tương đương `900,000` ERPM), tức thực tế không kích hoạt. Cần đổi sang so sánh `|rpm| × MOTOR_POLE_PAIRS` với `erpm_max`.
-2. **Các biên hysteresis theo giá trị** (`+1 V`, `−5 °C`, `−5 % tốc độ`) có trong mã nhưng không có tác dụng thực: trong vùng biên, tỉ lệ `ratio` bị kẹp về `1.0` nên `derate_factor = 1.0`, giống như khi không có biên. Việc chống dao động chỉ do thời gian giữ 2 s đảm nhiệm.
-3. **Kiểm chứng chưa đầy đủ:** xem [verification.md](verification.md) về các phép thử đã làm và giới hạn của chúng.
+| Label in the figure | Meaning |
+|---------------------|---------|
+| Vượt ngưỡng an toàn | Exceeds the safety (alarm) threshold |
+| Vượt ngưỡng giới hạn tối đa | Exceeds the maximum-limit (cutoff) threshold |
+| An toàn trở lại > 2s | Safe again, after more than 2 s |
+| Cải thiện, ổn định > 2s | Improved and stable, after more than 2 s |
+| Xuất hiện mã lỗi | A fault code appears |
+| Clear/Reset trên Web | Clear / reset from the web UI |
+
+How the code implements these transitions:
+
+- **Moving to a more severe state** is immediate, in the same cycle the condition is detected.
+- **Moving to a less severe state** is allowed only when the system has been in the current state
+  for **at least 2 s** (measured from the moment that state was entered). Once 2 s have passed, a
+  single cycle with a lower raw state is enough, and the system moves straight to that raw state
+  (for example `LIMP_HOME → NORMAL`, without passing through `WARNING`). So the "> 2 s" labels in
+  Figure 2 are implemented as a minimum time in the state, not as a requirement that the improved
+  reading stays stable for 2 s.
+- **Fault codes.** In Figure 2 a fault code leads to `EMERGENCY`. In the code, a VESC fault code
+  triggers the lockout of section 1 (output `0 A`) instead; the `EMERGENCY` state itself is entered
+  through derating (voltage, MOSFET temperature or overspeed).
+- **EMERGENCY (latched):** the output stays at `0 A` and the state does not clear when the
+  measurements recover. Only `safety_monitor_reset()` returns it to `NORMAL`. It is called by the
+  **Reset** button of the web UI (`throttle_control_clear_faults()`), when a lockout is released,
+  and at start-up.
+
+## 7. Design rationale
+- **Minimum 2 s in each state:** while the current is being reduced in `LIMP_HOME`, the battery
+  voltage typically rises a little (less `I·R` drop) or the speed falls at once. Without a minimum
+  dwell time the system would oscillate between states and make the vehicle jerk. With the present
+  design a state cannot be relaxed more often than once every 2 s.
+- **Floor current (`floor_factor`, 1.2 A):** keeps a minimum drive current in `LIMP_HOME` instead of
+  cutting out abruptly, so the vehicle can still be moved out of a dangerous situation.
+- **`EMERGENCY` latch:** after the most severe limits are reached (deep voltage sag, severe
+  over-temperature, 15 % overspeed), restarting automatically as soon as a reading recovers could
+  damage the hardware or endanger the rider. The output therefore stays at `0 A` until an operator
+  has checked the vehicle and reset it deliberately.
+
+## 8. Known issues
+1. **Unit mismatch in the overspeed protection.** `safety_monitor` compares `|t->rpm|` with
+   `erpm_max`, but `rpm` is the mechanical speed (`ERPM / MOTOR_POLE_PAIRS`, with `15` pole pairs)
+   while `erpm_max` defaults to `60,000` ERPM. Overspeed derating therefore only triggers above
+   60,000 mechanical RPM (about 900,000 ERPM), which never happens in practice. The comparison
+   should use `|rpm| × MOTOR_POLE_PAIRS`.
+2. **The value-hysteresis margins** (`+1 V`, `−5 °C`, `−5 %` speed) exist in the code but have no
+   effect: inside the margin the ratio is clamped to `1.0`, so `derate_factor = 1.0`, exactly as
+   without the margin. Only the 2 s minimum time in a state prevents chattering.
+3. **Verification is partial.** See [verification.md](verification.md) for the tests that were run
+   and their limits.
