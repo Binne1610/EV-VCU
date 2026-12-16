@@ -386,7 +386,7 @@ EV-VCU/
 
 ### 3.7 Operating states
 
-<p align="center"><img src="docs/images/arch-operating-states.png" width="620" alt="Operating state transitions"></p>
+<p align="center"><img src="docs/images/operating-states.png" width="620" alt="Operating state transitions"></p>
 <p align="center"><em>Figure 8. Operating states. The system starts in LOCKOUT; unlocking enters SAFETY_START, which waits for the throttle to be below 2 % before moving to IDLE. From IDLE it moves between FORWARD, REVERSE and BRAKE. A fault or CAN link loss returns it to LOCKOUT.</em></p>
 
 ### 3.8 Dual-protocol CAN router (`can_core`, `vesc_can`, `bms_can`)
