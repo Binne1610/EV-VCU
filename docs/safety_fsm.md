@@ -32,8 +32,7 @@ Floor: `floor_factor = min(1.0, 1.2 A / max_curr)`, where
 `max_curr = max_current_forward_a × mode_current_mul` (for example `1.2 / 40 = 0.03` in Normal
 mode with a 40 A limit).
 
-> The temperature thresholds are stored under the name `temp_motor_*` in the configuration but
-> are compared with the **MOSFET** temperature (`temp_fet`).
+> **Note:** Thermal protection intentionally monitors the VESC **MOSFET** temperature (`temp_fet`) because the BLDC hub motor used in this setup does not have an internal temperature sensor wire.
 
 ## 4. End-to-end calculation: from throttle input to CAN current command
 
