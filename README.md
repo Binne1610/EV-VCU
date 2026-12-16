@@ -285,7 +285,7 @@ Measured on the bench with a 60 V battery pack, a VESC Flipsky 75100 V2 and a QS
 - The 2 s settle time and the persistence of the EMERGENCY latch after the fault clears were not verified separately.
 - Reverse, neutral and brake states were not captured separately.
 - The control loop uses `vTaskDelay(20 ms)` (soft real-time) and tasks are not pinned to a core, so slight jitter can occur during heavy Wi-Fi or chunked asset transfers.
-- Overspeed derating compares the mechanical RPM reported by the VESC with an ERPM limit, so it does not trigger at the default `60,000` ERPM. See [Known issues](docs/safety_fsm.md#8-hạn-chế-đã-biết).
+- Overspeed derating compares the mechanical RPM reported by the VESC with an ERPM limit, so it does not trigger at the default `60,000` ERPM. See [Known issues](docs/safety_fsm.md#8-known-issues).
 - Fault history is kept in RAM and is lost on power cycle; there is no SD-card blackbox yet.
 - `MOTOR_POLE_PAIRS` (`15`) and the nominal battery capacity (`30 Ah` in `bms.js`) are hardcoded and must be adjusted per motor and pack.
 
