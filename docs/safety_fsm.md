@@ -132,6 +132,9 @@ How the code implements these transitions:
   **Reset** button of the web UI (`throttle_control_clear_faults()`), when a lockout is released,
   and at start-up.
 
+<p align="center"><img src="images/hysteresis-behavior-sil.png" width="840" alt="Two-layer hysteresis verification (SIL)"></p>
+<p align="center"><em>Figure 3. Software-in-the-Loop (SIL) execution of <code>safety_monitor.cpp</code> at 50 Hz (20 ms) illustrating the two-layer hysteresis: (1) immediate entry to <code>LIMP_HOME</code> below 42 V, (2) <code>hold_limp</code> keeping <code>LIMP_HOME</code> inside the +1 V band (42–43 V), (3) <code>recover_since_us</code> resetting on a brief dip after 1.2 s, and (4) step-by-step recovery (<code>LIMP_HOME → WARNING → NORMAL</code>) after each 2.0 s of continuous normal voltage.</em></p>
+
 ## 7. Design rationale
 - **Two-layer hysteresis (value margins + 2 s continuous recovery):** while current is reduced in `LIMP_HOME`, battery voltage typically rebounds slightly (less `I·R` drop) or speed falls. Value-hysteresis margins (`+1 V`, `−5 °C`, `−5 %` ERPM via `hold_limp`) combined with a 2 s continuous-recovery timer (`recover_since_us`) and step-by-step relaxation prevent rapid state oscillation and vehicle jerking.
 - **Floor current (`floor_factor`, 1.2 A):** keeps a minimum drive current in `LIMP_HOME` instead of

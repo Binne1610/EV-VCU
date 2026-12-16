@@ -65,11 +65,14 @@ Back to the [README](../README.md#v-verification).
 **Setup.** Battery voltage oscillating between 54.1 V and 54.5 V while the current limit was observed.
 
 <p align="center"><img src="images/verify-hysteresis.png" width="760" alt="Derate factor under voltage noise"></p>
-<p align="center"><em>Figure 4. Battery voltage (green, left axis) and derate factor (blue, right axis) under ripple.</em></p>
+<p align="center"><em>Figure 4a. Bench capture: battery voltage (green, left axis) and <code>derate_factor</code> (blue; right axis labeled <code>Dòng điện (A)</code> in the capture template) under 0.4 V ripple.</em></p>
+
+<p align="center"><img src="images/hysteresis-behavior-sil.png" width="840" alt="Two-layer hysteresis verification (SIL)"></p>
+<p align="center"><em>Figure 4b. Software-in-the-Loop (SIL) verification of <code>safety_monitor.cpp</code> at 50 Hz: demonstrates the +1 V value-hysteresis band (42–43 V via <code>hold_limp</code>), reset of <code>recover_since_us</code> on a brief dip after 1.2 s, and step-by-step recovery (<code>LIMP_HOME → WARNING → NORMAL</code>) after each 2.0 s of continuous recovery.</em></p>
 
 **Result.** The `derate_factor` (`I_limit / I_max`) stayed nearly constant at about 0.87 while the input varied by 0.4 V.
 
-**What it shows.** `derate_factor` is the post-floor current multiplier (`floor_factor + Ratio × (1 − floor_factor)`), not the raw `Ratio` (and note the right-axis label in Figure 4 reads `Dòng điện (A)` from the capture template, though the plotted series is dimensionless `derate_factor`). The current limit does not follow small voltage ripple in this operating region. A constant factor can also come from the floor clamp (`Vbat` below `Cutoff_End`), so this test alone does not demonstrate the 2 s settle time; that behaviour was verified separately in host unit tests.
+**What it shows.** `derate_factor` is the post-floor current multiplier (`floor_factor + Ratio × (1 − floor_factor)`), not the raw `Ratio` (note the right-axis label in Figure 4a reads `Dòng điện (A)` from the capture template, though the plotted series is dimensionless `derate_factor`). The bench ripple test confirms stability under small voltage ripple, while the +1 V value hysteresis (`hold_limp`) and 2.0 s continuous step-down recovery (`recover_since_us`) are verified in the SIL execution shown in Figure 4b.
 
 ---
 
