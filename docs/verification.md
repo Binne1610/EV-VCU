@@ -41,7 +41,15 @@ Back to the [README](../README.md#v-verification).
 
 ## 3. Voltage-threshold states
 
-**Setup.** No motor load. Five threshold sets (normal, warning, sloping limit, floor, emergency) were applied in turn to emulate a weak battery without discharging the pack.
+**Setup.** No motor load. Five threshold sets (normal, warning, sloping limit, floor, emergency) were applied in turn from the admin UI to emulate a weak battery without discharging the pack:
+
+| Step | Target state | `v_in_alarm` | `v_in_cutoff_start` | `v_in_cutoff_end` |
+|:---:|:---|:---:|:---:|:---:|
+| 1 | **Normal** | 53 V | 50 V | 45 V |
+| 2 | **Warning** | 57 V | 54 V | 50 V |
+| 3 | **Limp-home (Sloping)** | 60 V | 58 V | 52 V |
+| 4 | **Limp-home (Floor)** | 61 V | 60 V | 55 V |
+| 5 | **Emergency Shutdown** | 61 V | 60 V | 59 V *(cutoff at `59 − 2 = 57 V`)* |
 
 <p align="center"><img src="images/verify-threshold-states.png" width="760" alt="Current limit across threshold sets"></p>
 <p align="center"><em>Figure 3. Battery voltage (green), target current (red) and current limit (blue) while the five threshold sets were applied.</em></p>
