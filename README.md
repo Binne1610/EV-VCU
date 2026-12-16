@@ -136,7 +136,7 @@ The project follows a V-model: design requirements, overall layout, detailed des
 ### 2.3 Wiring
 
 <p align="center"><img src="docs/images/arch-wiring-diagram.png" width="760" alt="Wiring of the motor controller and supervisory controller"></p>
-<p align="center"><em>Figure 4. Wiring on the test panel
+<p align="center"><em>Figure 4. Wiring on the test panel.</em></p>
 
 The motor controller connects to the motor through a 12-pin connector (3 phase wires and 5 Hall-sensor wires). The supervisory controller uses a 10-pin connector for CAN, throttle, R/N/D selector, brake and power, with a step-down converter and a fuse on its supply.
 
@@ -338,9 +338,11 @@ classDiagram
     class WifiManager:::wifiStyle
 ```
 
-<p align="center">
-  <em>Figure 5. Software modules and data flow of the BLDC Controller. MainApp initializes the Wi-Fi, CAN router, motor control task and web server. MotorApp executes the throttle control cycle at 50 Hz. VESC telemetry and fault information are processed and passed to the motor application. ThrottleControl calculates the target current and applies safety-related limits through SafetyMonitor. VescControlCmd generates CAN transmission commands through CanRouter. VESC and BMS telemetry are forwarded to the WebServer for dashboard visualization, while web commands and configurable limits are passed back to ThrottleControl.</em>
-</p>
+<p align="center"><em>Figure 5. Software modules and data flow of the BLDC controller.</em></p>
+
+- **Startup (`MainApp`):** initializes Wi-Fi and captive DNS (`WifiManager`), TWAI CAN routing (`CanRouter`), the 50 Hz control task (`MotorApp`), and the HTTP/WebSocket server (`WebServer`).
+- **Control & safety (`MotorApp` → `ThrottleControl` → `SafetyMonitor`):** `MotorApp` triggers `ThrottleControl` at 50 Hz using VESC telemetry and fault status (`VescCan`); `SafetyMonitor` computes the derating factor and supervisory FSM state before `VescControlCmd` sends current/brake/duty/RPM commands over `CanRouter`.
+- **CAN & telemetry (`CanRouter` ↔ `VescCan` / `BmsCan` ↔ `WebServer`):** `CanRouter` dispatches 29-bit VESC frames and 11-bit BMS frames while `VescCan` polls `COMM_GET_VALUES` at 5 Hz; telemetry is pushed to the dashboard at 5 Hz and admin commands/limits flow back to `ThrottleControl`.
 
 
 ### 3.3 Project structure
@@ -399,7 +401,7 @@ EV-VCU/
 - **Hardware and link lockout:** current is cut to `0 A` immediately (bypassing slew ramping) on an active VESC fault or a CAN link timeout (`> 1.5 s`).
 - **Supervisory derating FSM** (`NORMAL` → `WARNING` → `LIMP_HOME` → `EMERGENCY`). The dashboard shows `WARNING` as `ALARM`.
   - Current is derated linearly under **low battery voltage**, **MOSFET over-temperature** and **overspeed (ERPM)**.
-  - **Settle time:** after a state is entered it is held for at least 2 s before the limit is relaxed, to prevent chattering.
+  - **Two-layer hysteresis:** value-hysteresis margins (`+1 V`, `−5 °C`, `−5 %` ERPM via `hold_limp`) plus a **2 s continuous-recovery timer** (`recover_since_us`) that steps down one level at a time (`LIMP_HOME → WARNING → NORMAL`) to prevent chattering.
   - **Emergency latch:** `EMERGENCY` stays latched until an admin resets it explicitly.
 
 ### 3.10 Drive modes and slew-rate limiting (`motor_control`)
@@ -478,10 +480,9 @@ Measured on the bench with a 60 V battery pack, a VESC Flipsky 75100 V2 and a QS
 
 - Bench and wheel-stand tests only; not tested on a vehicle under road load.
 - Threshold tests were run without load, with thresholds shifted instead of driving the pack down.
-- The 2 s settle time and the persistence of the EMERGENCY latch after the fault clears were not verified separately.
+- The 2 s continuous-recovery timer, value hysteresis, and overspeed ERPM conversion were verified in host unit tests; bench re-capture for those updated transitions and EMERGENCY latch persistence is pending (see [Known issues](docs/safety_fsm.md#8-known-issues)).
 - Reverse, neutral and brake states were not captured separately.
 - The control loop uses `vTaskDelay(20 ms)` (soft real-time) and tasks are not pinned to a core, so slight jitter can occur during heavy Wi-Fi or chunked asset transfers.
-- Overspeed derating compares the mechanical RPM reported by the VESC with an ERPM limit, so it does not trigger at the default `60,000` ERPM. See [Known issues](docs/safety_fsm.md#8-known-issues).
 - Fault history is kept in RAM and is lost on power cycle; there is no SD-card blackbox yet.
 
 ---

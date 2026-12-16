@@ -54,21 +54,22 @@ state is `LIMP_HOME` or worse:
 - `100 °C ≤ T_fet < 110 °C`: `derate_T = floor_factor`
 - `T_fet ≥ 110 °C` (`temp_cutoff_end + 10 °C`): `derate_T = 0.0`
 
-**Speed.** Start threshold is `erpm_max × mode_erpm_mul`, or `0.95×` that value when the state is
-`LIMP_HOME` or worse. With `over = |speed| − erpm_max` and a window of `10 % × erpm_max`:
+**Speed.** Uses electrical speed `erpm_now = |t->rpm| × MOTOR_POLE_PAIRS` (`15` pole pairs). Start threshold is `erpm_max × mode_erpm_mul`, or `0.95×` that value when the state is `LIMP_HOME` or worse. With `over = erpm_now − erpm_max` and a window of `10 % × erpm_max`:
 - Below the threshold: `derate_speed = 1.0`
-- `0 % ≤ over < 10 %`: `ratio = (window − over) / window`
+- `0 % ≤ over < 10 %`: `ratio = (window − over) / window`, clamped to at most `1.0`
 - `10 % ≤ over < 15 %`: `derate_speed = floor_factor`
 - `over ≥ 15 %`: `derate_speed = 0.0`
 
+Inside any value-hysteresis band (`42.0–43.0 V`, `80–85 °C`, or `0.95–1.0× erpm_max` while `state >= LIMP_HOME`), `ratio` is clamped to `1.0` so drive current is not reduced, while `hold_limp` keeps the FSM state at `LIMP_HOME` until the parameter recovers past the hysteresis margin.
+
 ## 5. State classification
-Every cycle the code derives a raw state from `derate_factor` and the alarm thresholds:
+Every cycle the code derives a raw state from `derate_factor`, `hold_limp`, and the alarm thresholds:
 
 | State | Condition | Output current |
 |-------|-----------|----------------|
-| **NORMAL** | `derate_factor == 1.0`, `Vbat ≥ v_in_alarm` and `T_fet ≤ temp_alarm` | No additional limit |
-| **WARNING** | `derate_factor == 1.0` but `Vbat < v_in_alarm` or `T_fet > temp_alarm` | No additional limit (warning only; the web UI shows it as `ALARM`) |
-| **LIMP_HOME** | `0 < derate_factor < 1.0` | `target × derate_factor` |
+| **NORMAL** | `derate_factor == 1.0`, `!hold_limp`, `Vbat ≥ v_in_alarm` and `T_fet ≤ temp_alarm` | No additional limit |
+| **WARNING** | `derate_factor == 1.0`, `!hold_limp`, but `Vbat < v_in_alarm` or `T_fet > temp_alarm` | No additional limit (warning only; the web UI shows it as `ALARM`) |
+| **LIMP_HOME** | `0 < derate_factor < 1.0`, or `hold_limp` is active inside a value-hysteresis band | `target × derate_factor` |
 | **EMERGENCY** | `derate_factor ≤ 0.0` | `0 A`, **latched** |
 
 Speed has no alarm threshold of its own; it acts only through `derate_factor`.
@@ -94,13 +95,8 @@ Labels in Figure 2 (Vietnamese):
 
 How the code implements these transitions:
 
-- **Moving to a more severe state** is immediate, in the same cycle the condition is detected.
-- **Moving to a less severe state** is allowed only when the system has been in the current state
-  for **at least 2 s** (measured from the moment that state was entered). Once 2 s have passed, a
-  single cycle with a lower raw state is enough, and the system moves straight to that raw state
-  (for example `LIMP_HOME → NORMAL`, without passing through `WARNING`). So the "> 2 s" labels in
-  Figure 2 are implemented as a minimum time in the state, not as a requirement that the improved
-  reading stays stable for 2 s.
+- **Moving to a more severe state** is immediate, in the same cycle the condition is detected (and resets `recover_since_us = 0`).
+- **Moving to a less severe state** uses `recover_since_us` to require that the improved condition (`raw_state < state`) remains **continuously** valid for **at least 2 s**. Any single cycle where `raw_state >= state` resets `recover_since_us = 0`. Once 2 s of continuous recovery elapses, the FSM steps down **one level at a time** (`LIMP_HOME → WARNING`, then after another 2 s `WARNING → NORMAL`), matching the step-by-step transitions in Figure 2.
 - **Fault codes.** In Figure 2 a fault code leads to `EMERGENCY`. In the code, a VESC fault code
   triggers the lockout of section 1 (output `0 A`) instead; the `EMERGENCY` state itself is entered
   through derating (voltage, MOSFET temperature or overspeed).
@@ -110,10 +106,7 @@ How the code implements these transitions:
   and at start-up.
 
 ## 7. Design rationale
-- **Minimum 2 s in each state:** while the current is being reduced in `LIMP_HOME`, the battery
-  voltage typically rises a little (less `I·R` drop) or the speed falls at once. Without a minimum
-  dwell time the system would oscillate between states and make the vehicle jerk. With the present
-  design a state cannot be relaxed more often than once every 2 s.
+- **Two-layer hysteresis (value margins + 2 s continuous recovery):** while current is reduced in `LIMP_HOME`, battery voltage typically rebounds slightly (less `I·R` drop) or speed falls. Value-hysteresis margins (`+1 V`, `−5 °C`, `−5 %` ERPM via `hold_limp`) combined with a 2 s continuous-recovery timer (`recover_since_us`) and step-by-step relaxation prevent rapid state oscillation and vehicle jerking.
 - **Floor current (`floor_factor`, 1.2 A):** keeps a minimum drive current in `LIMP_HOME` instead of
   cutting out abruptly, so the vehicle can still be moved out of a dangerous situation.
 - **`EMERGENCY` latch:** after the most severe limits are reached (deep voltage sag, severe
@@ -122,13 +115,4 @@ How the code implements these transitions:
   has checked the vehicle and reset it deliberately.
 
 ## 8. Known issues
-1. **Unit mismatch in the overspeed protection.** `safety_monitor` compares `|t->rpm|` with
-   `erpm_max`, but `rpm` is the mechanical speed (`ERPM / MOTOR_POLE_PAIRS`, with `15` pole pairs)
-   while `erpm_max` defaults to `60,000` ERPM. Overspeed derating therefore only triggers above
-   60,000 mechanical RPM (about 900,000 ERPM), which never happens in practice. The comparison
-   should use `|rpm| × MOTOR_POLE_PAIRS`.
-2. **The value-hysteresis margins** (`+1 V`, `−5 °C`, `−5 %` speed) exist in the code but have no
-   effect: inside the margin the ratio is clamped to `1.0`, so `derate_factor = 1.0`, exactly as
-   without the margin. Only the 2 s minimum time in a state prevents chattering.
-3. **Verification is partial.** See [verification.md](verification.md) for the tests that were run
-   and their limits.
+1. **Verification is partial.** The overspeed unit conversion (`erpm_now = |rpm| × MOTOR_POLE_PAIRS`) and two-layer hysteresis (`hold_limp` + `recover_since_us`) were verified via host unit tests; bench re-capture for those updated transitions is pending. See [verification.md](verification.md) for the bench tests that were run and their limits.
