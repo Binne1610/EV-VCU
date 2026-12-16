@@ -78,7 +78,7 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 
 ### 1.1 Overall layout
 
-<p align="center"><img src="docs/images/arch-system-layout.png" width="840" alt="Overall layout of the supervisory controller"></p>
+<p align="center"><img src="docs/images/system-layout.png" width="840" alt="Overall layout of the supervisory controller"></p>
 <p align="center"><em>Figure 1. Overall layout
 
 - The supervisory controller reads the throttle, the forward/reverse switch and the brake switch, and is powered through the ON/OFF switch.
@@ -87,7 +87,7 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 
 ### 1.2 Functional block diagram
 
-<p align="center"><img src="docs/images/arch-functional-blocks.png" width="760" alt="Functional block diagram"></p>
+<p align="center"><img src="docs/images/functional-blocks.png" width="760" alt="Functional block diagram"></p>
 <p align="center"><em>Figure 2. Functional block diagram, in four layers (top to bottom): user interface, control-signal block, signal processor, actuator.</em></p>
 
 | Layer | Content |
@@ -99,7 +99,7 @@ multi-layer safety protections, and serves a real-time web dashboard over Wi-Fi 
 
 ### 1.3 Development process (V-model)
 
-<p align="center"><img src="docs/images/arch-v-model.png" width="840" alt="V-model of the project"></p>
+<p align="center"><img src="docs/images/V-model.png" width="840" alt="V-model of the project"></p>
 <p align="center"><em>Figure 3. V-model followed by the project. Colored dots mark which team member built each unit.</em></p>
 
 The project follows a V-model: design requirements, overall layout, detailed design of the two units (the distributed BMS and this supervisory controller) and fabrication on the left side; unit test, integration test and acceptance test on the right side. The [verification report](docs/verification.md) covers the right side for this unit.
@@ -191,9 +191,136 @@ The supervisory controller is one of the two units of the system. It links the d
 | Controller board size | 120 × 80 mm |
 
 ### 3.2 Code structure
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'mainBkg': '#ffffff', 'lineColor': '#111827', 'edgeLabelBackground': '#ffffff', 'fontFamily': 'Arial, sans-serif', 'fontSize': '13px'}}}%%
+classDiagram
+    direction LR
 
-<p align="center"><img src="docs/images/arch-code-structure.png" width="900" alt="Code structure and data flow between modules"></p>
+    class MainApp {
+        <<Entry Point>>
+        -CanDriver* s_can
+        -CanRouter* s_router
+        +app_main()
+        +init_can_from_nvs()
+    }
+
+    class MotorApp {
+        <<Core Task 50Hz>>
+        -volatile bool s_app_suspended
+        +motor_app_start(router, vesc_id)
+        +motor_app_set_suspended(suspend)
+        -throttle_task()
+    }
+
+    class ThrottleControl {
+        <<Control & Drive Modes>>
+        -throttle_control_config_t s_cfg
+        -drive_mode_t s_drive_mode
+        -safety_monitor_ctx_t s_safety_ctx
+        -float s_output_current_a
+        +throttle_control_init()
+        +throttle_control_update()
+        +throttle_control_set_drive_mode()
+        +throttle_control_set_lockout()
+        +throttle_control_update_soft_limits()
+    }
+
+    class SafetyMonitor {
+        <<Safety FSM>>
+        +safety_state_t state
+        +int64_t state_enter_us
+        +int64_t recover_since_us
+        +safety_monitor_reset()
+        +safety_monitor_check_start()
+        +safety_monitor_apply_derating()
+    }
+
+    class VescControlCmd {
+        <<CAN TX Commands>>
+        -CanRouter* s_router
+        -uint8_t s_target_id
+        +vesc_motor_cmd_init()
+        +vesc_motor_cmd_set_current()
+        +vesc_motor_cmd_set_current_brake()
+        +vesc_motor_cmd_set_duty()
+        +vesc_motor_cmd_set_rpm()
+    }
+
+    class VescCan {
+        <<Telemetry & 5Hz Poll>>
+        +VescTelemetry g_vesc_telemetry
+        -esp_timer_handle_t s_poll_timer
+        +vesc_can_init(router)
+        +vesc_can_process_frame()
+        +vesc_telemetry_get_snapshot()
+    }
+
+    class BmsCan {
+        <<BMS Telemetry>>
+        -BmsTelemetry g_bms_telemetry
+        +bms_can_init()
+        +bms_can_process_frame()
+        +bms_telemetry_get_snapshot()
+    }
+
+    class CanRouter {
+        <<TWAI 500kbps Router>>
+        -CanDriver _can
+        +start()
+        +transmit(msg)
+        -task()
+        -statusTask()
+    }
+
+    class WebServer {
+        <<HTTP & WebSocket 5Hz>>
+        -httpd_handle_t s_server
+        -int s_clients
+        +web_start_server()
+        +web_broadcast_can_frame()
+        -handle_ws_command()
+        -ws_broadcast_task()
+    }
+
+    class WifiManager {
+        <<AP/STA & Captive DNS>>
+        +wifi_start_default()
+        +dns_server_start()
+    }
+
+    MainApp --> WifiManager : 1. Wi-Fi & DNS
+    MainApp --> CanRouter : 2. TWAI & Callbacks
+    MainApp --> MotorApp : 3. Start 50Hz Task
+    MainApp --> WebServer : 4. HTTP/WS Server
+
+    MotorApp --> ThrottleControl : 5. Update 50Hz & Lockout
+    VescCan --> MotorApp : 6. Telemetry & Faults
+    ThrottleControl --> SafetyMonitor : 7. Derating & FSM
+    ThrottleControl --> VescControlCmd : 8. Target Current
+    VescControlCmd --> CanRouter : 9. CAN TX Commands
+
+    CanRouter --> VescCan : 10a. EXT 29-bit
+    CanRouter --> BmsCan : 10b. STD 11-bit
+    VescCan --> CanRouter : 11. Poll 5Hz
+
+    VescCan --> WebServer : 12a. VESC Data
+    BmsCan --> WebServer : 12b. BMS Data
+    WebServer --> ThrottleControl : 13. Web Commands & Limits
+
+    style MainApp fill:#1e293b,stroke:#94a3b8,stroke-width:2px,color:#f8fafc
+    style MotorApp fill:#1e1030,stroke:#c084fc,stroke-width:2px,color:#f3e8ff
+    style ThrottleControl fill:#042f2e,stroke:#2dd4bf,stroke-width:2px,color:#ccfbf1
+    style SafetyMonitor fill:#2a1805,stroke:#fb923c,stroke-width:2px,color:#ffedd5
+    style VescControlCmd fill:#2c0b16,stroke:#fb7185,stroke-width:2px,color:#ffe4e6
+    style VescCan fill:#082f49,stroke:#38bdf8,stroke-width:2px,color:#e0f2fe
+    style BmsCan fill:#052e16,stroke:#4ade80,stroke-width:2px,color:#dcfce7
+    style CanRouter fill:#14280a,stroke:#a3e635,stroke-width:2px,color:#ecfccb
+    style WebServer fill:#1e1b4b,stroke:#818cf8,stroke-width:2px,color:#e0e7ff
+    style WifiManager fill:#0f172a,stroke:#60a5fa,stroke-width:2px,color:#dbeafe
+
 <p align="center"><em>Figure 5. Modules and data flow. (1) throttle and switch signals into <code>MotorApp</code>; (2) VESC data (RPM, temperature, voltage) to <code>SafetyMonitor</code>; (3) derate factor back to <code>MotorApp</code>; (4) target current to <code>VescCan</code>; (5) CAN frames transmitted and received by <code>CanRouter</code>; (6) data pushed to the dashboard at 5 Hz; (7) admin limits applied from the web UI.</em></p>
+
+```
 
 ### 3.3 Project structure
 
