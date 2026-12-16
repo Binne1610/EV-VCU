@@ -376,12 +376,12 @@ EV-VCU/
 
 ### 3.5 Task timing
 
-<p align="center"><img src="docs/images/arch-task-timing.png" width="840" alt="Timing diagram of the FreeRTOS tasks"></p>
+<p align="center"><img src="docs/images/task-timing.png" width="840" alt="Timing diagram of the FreeRTOS tasks"></p>
 <p align="center"><em>Figure 6. Timing diagram of the tasks. CONTROL (priority 5) runs every 20 ms, WS_BCAST (priority 1) every 200 ms and CAN_STATUS (priority 3) every 2000 ms. CAN_ROUTER (priority 5) decodes frames as they arrive; web commands arrive asynchronously.</em></p>
 
 ### 3.6 Command processing chain
 
-<p align="center"><img src="docs/images/arch-control-sequence.png" width="840" alt="Command processing chain in the control loop"></p>
+<p align="center"><img src="docs/images/processing-chain.png" width="840" alt="Command processing chain in the control loop"></p>
 <p align="center"><em>Figure 7. Each control cycle: throttle or web command, drive-mode multipliers, safety monitor (derating), current ceiling clamp, slew-rate limiter, current command sent over CAN.</em></p>
 
 ### 3.7 Operating states
