@@ -190,9 +190,12 @@ The supervisory controller is one of the two units of the system. It links the d
 | Monitoring and web display period | 200 ms (5 Hz) |
 | Controller board size | 120 × 80 mm |
 
+
 ### 3.2 Code structure
+
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'mainBkg': '#ffffff', 'lineColor': '#111827', 'edgeLabelBackground': '#ffffff', 'fontFamily': 'Arial, sans-serif', 'fontSize': '13px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#ffffff', 'mainBkg': '#ffffff', 'lineColor': '#111827', 'edgeLabelBackground': '#ffffff', 'fontFamily': 'Arial, sans-serif', 'fontSize': '13px'}}}%%
+
 classDiagram
     direction LR
 
@@ -288,6 +291,8 @@ classDiagram
         +dns_server_start()
     }
 
+    %% Module dependencies and data flow
+
     MainApp --> WifiManager : 1. Wi-Fi & DNS
     MainApp --> CanRouter : 2. TWAI & Callbacks
     MainApp --> MotorApp : 3. Start 50Hz Task
@@ -295,6 +300,7 @@ classDiagram
 
     MotorApp --> ThrottleControl : 5. Update 50Hz & Lockout
     VescCan --> MotorApp : 6. Telemetry & Faults
+
     ThrottleControl --> SafetyMonitor : 7. Derating & FSM
     ThrottleControl --> VescControlCmd : 8. Target Current
     VescControlCmd --> CanRouter : 9. CAN TX Commands
@@ -307,20 +313,35 @@ classDiagram
     BmsCan --> WebServer : 12b. BMS Data
     WebServer --> ThrottleControl : 13. Web Commands & Limits
 
-    style MainApp fill:#1e293b,stroke:#94a3b8,stroke-width:2px,color:#f8fafc
-    style MotorApp fill:#1e1030,stroke:#c084fc,stroke-width:2px,color:#f3e8ff
-    style ThrottleControl fill:#042f2e,stroke:#2dd4bf,stroke-width:2px,color:#ccfbf1
-    style SafetyMonitor fill:#2a1805,stroke:#fb923c,stroke-width:2px,color:#ffedd5
-    style VescControlCmd fill:#2c0b16,stroke:#fb7185,stroke-width:2px,color:#ffe4e6
-    style VescCan fill:#082f49,stroke:#38bdf8,stroke-width:2px,color:#e0f2fe
-    style BmsCan fill:#052e16,stroke:#4ade80,stroke-width:2px,color:#dcfce7
-    style CanRouter fill:#14280a,stroke:#a3e635,stroke-width:2px,color:#ecfccb
-    style WebServer fill:#1e1b4b,stroke:#818cf8,stroke-width:2px,color:#e0e7ff
-    style WifiManager fill:#0f172a,stroke:#60a5fa,stroke-width:2px,color:#dbeafe
+    %% Class styles
 
-<p align="center"><em>Figure 5. Modules and data flow. (1) throttle and switch signals into <code>MotorApp</code>; (2) VESC data (RPM, temperature, voltage) to <code>SafetyMonitor</code>; (3) derate factor back to <code>MotorApp</code>; (4) target current to <code>VescCan</code>; (5) CAN frames transmitted and received by <code>CanRouter</code>; (6) data pushed to the dashboard at 5 Hz; (7) admin limits applied from the web UI.</em></p>
+    classDef mainStyle fill:#1e293b,stroke:#94a3b8,stroke-width:2px,color:#f8fafc
+    classDef motorStyle fill:#1e1030,stroke:#c084fc,stroke-width:2px,color:#f3e8ff
+    classDef controlStyle fill:#042f2e,stroke:#2dd4bf,stroke-width:2px,color:#ccfbf1
+    classDef safetyStyle fill:#2a1805,stroke:#fb923c,stroke-width:2px,color:#ffedd5
+    classDef commandStyle fill:#2c0b16,stroke:#fb7185,stroke-width:2px,color:#ffe4e6
+    classDef vescStyle fill:#082f49,stroke:#38bdf8,stroke-width:2px,color:#e0f2fe
+    classDef bmsStyle fill:#052e16,stroke:#4ade80,stroke-width:2px,color:#dcfce7
+    classDef routerStyle fill:#14280a,stroke:#a3e635,stroke-width:2px,color:#ecfccb
+    classDef webStyle fill:#1e1b4b,stroke:#818cf8,stroke-width:2px,color:#e0e7ff
+    classDef wifiStyle fill:#0f172a,stroke:#60a5fa,stroke-width:2px,color:#dbeafe
 
+    class MainApp mainStyle
+    class MotorApp motorStyle
+    class ThrottleControl controlStyle
+    class SafetyMonitor safetyStyle
+    class VescControlCmd commandStyle
+    class VescCan vescStyle
+    class BmsCan bmsStyle
+    class CanRouter routerStyle
+    class WebServer webStyle
+    class WifiManager wifiStyle
 ```
+
+<p align="center">
+  <em>Figure 5. Software modules and data flow of the BLDC Controller. MainApp initializes the Wi-Fi, CAN router, motor control task and web server. MotorApp executes the throttle control cycle at 50 Hz. VESC telemetry and fault information are processed and passed to the motor application. ThrottleControl calculates the target current and applies safety-related limits through SafetyMonitor. VescControlCmd generates CAN transmission commands through CanRouter. VESC and BMS telemetry are forwarded to the WebServer for dashboard visualization, while web commands and configurable limits are passed back to ThrottleControl.</em>
+</p>
+
 
 ### 3.3 Project structure
 
