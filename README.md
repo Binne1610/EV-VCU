@@ -313,7 +313,7 @@ classDiagram
     BmsCan --> WebServer : 12b. BMS Data
     WebServer --> ThrottleControl : 13. Web Commands & Limits
 
-    %% Class styles
+ %% Class styles
 
     classDef mainStyle fill:#1e293b,stroke:#94a3b8,stroke-width:2px,color:#f8fafc
     classDef motorStyle fill:#1e1030,stroke:#c084fc,stroke-width:2px,color:#f3e8ff
@@ -326,16 +326,16 @@ classDiagram
     classDef webStyle fill:#1e1b4b,stroke:#818cf8,stroke-width:2px,color:#e0e7ff
     classDef wifiStyle fill:#0f172a,stroke:#60a5fa,stroke-width:2px,color:#dbeafe
 
-    class MainApp mainStyle
-    class MotorApp motorStyle
-    class ThrottleControl controlStyle
-    class SafetyMonitor safetyStyle
-    class VescControlCmd commandStyle
-    class VescCan vescStyle
-    class BmsCan bmsStyle
-    class CanRouter routerStyle
-    class WebServer webStyle
-    class WifiManager wifiStyle
+    class MainApp:::mainStyle
+    class MotorApp:::motorStyle
+    class ThrottleControl:::controlStyle
+    class SafetyMonitor:::safetyStyle
+    class VescControlCmd:::commandStyle
+    class VescCan:::vescStyle
+    class BmsCan:::bmsStyle
+    class CanRouter:::routerStyle
+    class WebServer:::webStyle
+    class WifiManager:::wifiStyle
 ```
 
 <p align="center">
