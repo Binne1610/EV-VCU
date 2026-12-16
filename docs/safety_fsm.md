@@ -113,23 +113,12 @@ Every cycle the code derives a raw state from `derate_factor`, `hold_limp`, and 
 Speed has no alarm threshold of its own; it acts only through `derate_factor`.
 
 <p align="center"><img src="images/fsm-state-classification.png" width="520" alt="Flowchart classifying the supervision level"></p>
-<p align="center"><em>Figure 1. Classification flowchart: CAN data is compared with the thresholds and mapped to NORMAL, ALARM (<code>WARNING</code> in the code), LIMP-HOME or EMERGENCY SHUTDOWN. Figure labels are in Vietnamese: <b>Dữ liệu CAN</b> = CAN data, <b>So sánh với ngưỡng?</b> = compare with thresholds?, <b>Đánh giá mức độ</b> = evaluate severity, <b>Mức 1</b> / <b>Mức 2</b> = level 1 / level 2, <b>Cho phép chạy 100% công suất</b> = full power allowed, <b>Bật đèn cảnh báo</b> = warning lamp on, <b>Giảm công suất motor</b> = reduce motor power, <b>Ngắt Pin</b> = cut the battery.</em></p>
+<p align="center"><em>Figure 1. Classification flowchart: CAN data is compared with the thresholds and mapped to NORMAL, ALARM (<code>WARNING</code> in the code), LIMP-HOME or EMERGENCY SHUTDOWN.</em></p>
 
 ## 6. State transitions
 
 <p align="center"><img src="images/fsm-state-transitions.png" width="760" alt="State transition diagram of the safety monitor"></p>
 <p align="center"><em>Figure 2. State transition diagram of the safety monitor (drawn by the authors).</em></p>
-
-Labels in Figure 2 (Vietnamese):
-
-| Label in the figure | Meaning |
-|---------------------|---------|
-| Vượt ngưỡng an toàn | Exceeds the safety (alarm) threshold |
-| Vượt ngưỡng giới hạn tối đa | Exceeds the maximum-limit (cutoff) threshold |
-| An toàn trở lại > 2s | Safe again, after more than 2 s |
-| Cải thiện, ổn định > 2s | Improved and stable, after more than 2 s |
-| Xuất hiện mã lỗi | A fault code appears |
-| Clear/Reset trên Web | Clear / reset from the web UI |
 
 How the code implements these transitions:
 
