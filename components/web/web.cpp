@@ -53,6 +53,7 @@ static TaskHandle_t s_ws_task = NULL;
 typedef struct {
   char token[TOKEN_LEN];
   bool active;
+  bool admin;
   int64_t expires_at_us; // Monotonic esp_timer_get_time(), independent of RTC/NTP
 } auth_session_t;
 
@@ -68,7 +69,7 @@ static void auth_generate_token(char *out) {
   out[32] = '\0';
 }
 
-static auth_session_t *auth_create_session(void) {
+static auth_session_t *auth_create_session(bool admin) {
   int64_t now = esp_timer_get_time();
 
   for (int i = 0; i < MAX_SESSIONS; i++) {
@@ -76,18 +77,27 @@ static auth_session_t *auth_create_session(void) {
       auth_generate_token(s_sessions[i].token);
       s_sessions[i].expires_at_us = now + SESSION_TTL_US;
       s_sessions[i].active = true;
+      s_sessions[i].admin = admin;
       return &s_sessions[i];
     }
   }
 
-  // Overwrite slot 0 when session table is full to prevent login-spam DoS
-  auth_generate_token(s_sessions[0].token);
-  s_sessions[0].expires_at_us = now + SESSION_TTL_US;
-  s_sessions[0].active = true;
-  return &s_sessions[0];
+  // Prefer overwriting an existing guest slot so guest logins do not evict admin sessions
+  int victim = 0;
+  for (int i = 0; i < MAX_SESSIONS; i++) {
+    if (!s_sessions[i].admin) {
+      victim = i;
+      break;
+    }
+  }
+  auth_generate_token(s_sessions[victim].token);
+  s_sessions[victim].expires_at_us = now + SESSION_TTL_US;
+  s_sessions[victim].active = true;
+  s_sessions[victim].admin = admin;
+  return &s_sessions[victim];
 }
 
-static bool auth_token_valid(const char *token) {
+static bool auth_token_is_admin(const char *token) {
   if (token == NULL || token[0] == '\0') {
     return false;
   }
@@ -100,7 +110,7 @@ static bool auth_token_valid(const char *token) {
         s_sessions[i].active = false;
         return false;
       }
-      return true;
+      return s_sessions[i].admin;
     }
   }
 
@@ -480,7 +490,7 @@ static esp_err_t api_can_get_handler(httpd_req_t *req) {
  ******************************************************************************/
 
 static esp_err_t api_guest_handler(httpd_req_t *req) {
-  auth_session_t *s = auth_create_session();
+  auth_session_t *s = auth_create_session(false);
 
   char response[128];
   std::snprintf(response, sizeof(response),
@@ -527,7 +537,7 @@ static esp_err_t api_login_handler(httpd_req_t *req) {
     return ESP_OK;
   }
 
-  auth_session_t *s = auth_create_session();
+  auth_session_t *s = auth_create_session(true);
 
   char response[128];
   std::snprintf(response, sizeof(response),
@@ -559,7 +569,7 @@ static esp_err_t api_change_password_handler(httpd_req_t *req) {
       const char *token = std::strstr(auth_header, "Bearer ");
       if (token != NULL) {
         token += 7;
-        if (auth_token_valid(token)) {
+        if (auth_token_is_admin(token)) {
           authorized = true;
         }
       }
@@ -690,19 +700,19 @@ static void handle_ws_command(const char *payload, int sockfd,
      ham nay chay xong. */
   response_out[0] = '\0';
 
-  if (strstr(payload, "\"command\":\"set_drive_mode\"")) {
-    float mode_val = 0.0f;
-    if (extract_json_float(payload, "value", &mode_val)) {
-      throttle_control_set_drive_mode((drive_mode_t)(int)mode_val);
-    }
-    return;
-  }
-
   if (!client_is_admin(sockfd)) {
     ESP_LOGW(TAG, "WS fd=%d bi tu choi lenh: chua xac thuc admin", sockfd);
 
     std::snprintf(response_out, response_out_len,
                   "{\"ok\":false,\"message\":\"Khong co quyen dieu khien\"}");
+    return;
+  }
+
+  if (strstr(payload, "\"command\":\"set_drive_mode\"")) {
+    float mode_val = 0.0f;
+    if (extract_json_float(payload, "value", &mode_val)) {
+      throttle_control_set_drive_mode((drive_mode_t)(int)mode_val);
+    }
     return;
   }
 
@@ -874,7 +884,7 @@ static esp_err_t ws_handler(httpd_req_t *req) {
       char token[TOKEN_LEN] = {0};
       if (httpd_query_key_value(query, "token", token, sizeof(token)) ==
           ESP_OK) {
-        is_admin = auth_token_valid(token);
+        is_admin = auth_token_is_admin(token);
       }
     }
 

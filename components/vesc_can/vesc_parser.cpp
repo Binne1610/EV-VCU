@@ -62,6 +62,11 @@ void VescParser::parseMessage(const twai_message_t &message,
     // data[4..5] = CRC16
     uint16_t len = ((uint16_t)message.data[2] << 8) | message.data[3];
     uint16_t crc_expected = ((uint16_t)message.data[4] << 8) | message.data[5];
+    if (len == 0 || len > sizeof(s_rx_buffer)) {
+      ESP_LOGW("VESC", "Invalid RX buffer length %u (max %u), drop", len,
+               (unsigned)sizeof(s_rx_buffer));
+      break;
+    }
     uint16_t crc_actual = crc16_ccitt(s_rx_buffer, len);
 
     ESP_LOGD("VESC", "PROCESS_RX_BUFFER nhan duoc! len=%u, s_rx_buffer[0]=%d, crc_expected=0x%04X, crc_actual=0x%04X",
@@ -160,19 +165,6 @@ void VescParser::parseMessage(const twai_message_t &message,
 
     telemetry.tacho = s.tacho;
     telemetry.input_voltage = s.input_voltage;
-
-    if (message.data_length_code >= 7) {
-      telemetry.fault_code = message.data[6];
-      if (telemetry.fault_code != 0) {
-        ESP_LOGW("VESC", "Active fault code detected in STATUS_5 frame: %u", telemetry.fault_code);
-      }
-    }
-    static int64_t last_s5_log = 0;
-    int64_t now_us = esp_timer_get_time();
-    if (now_us - last_s5_log > 3000000) {
-      last_s5_log = now_us;
-      ESP_LOGD("VESC_STATUS5", "STATUS_5 DLC=%d, fault_byte=%d", message.data_length_code, message.data_length_code >= 7 ? message.data[6] : -1);
-    }
     break;
   }
   case 58: {

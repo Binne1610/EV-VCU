@@ -59,6 +59,10 @@ void throttle_control_init(const throttle_control_config_t *cfg) {
     s_cfg.temp_motor_cutoff_end = 100.0f;
   }
 
+  adc_oneshot_unit_init_cfg_t unit_cfg{};
+  unit_cfg.unit_id = ADC_UNIT_1;
+  ESP_ERROR_CHECK(adc_oneshot_new_unit(&unit_cfg, &s_adc_handle));
+
   adc_oneshot_chan_cfg_t chan_cfg = {
       .atten = ADC_ATTEN_DB_12, // 0-3.3V range for voltage-divided 0.8-4.2V throttle
       .bitwidth = ADC_BITWIDTH_DEFAULT,
@@ -106,6 +110,7 @@ void throttle_control_set_lockout(bool locked, const char *reason) {
     strncpy(s_lock_reason, reason ? reason : "unknown",
             sizeof(s_lock_reason) - 1);
     s_safety_start_passed = false;
+    s_virtual_target = 0.0f;
     s_output_current_a = 0.0f; // Cut current immediately without ramping
     s_output_brake_current_a = 0.0f;
     vesc_motor_cmd_set_current(0.0f);
@@ -385,7 +390,10 @@ bool throttle_control_is_forwarding(void) {
 void throttle_control_clear_faults(void) {
   safety_monitor_reset(&s_safety_ctx);
   s_locked = false;
-  ESP_LOGI(TAG, "Da xoa tat ca loi an toan (Web Reset)");
+  s_safety_start_passed = false;
+  s_virtual_target = 0.0f;
+  s_output_current_a = 0.0f;
+  ESP_LOGI(TAG, "Da xoa tat ca loi an toan (Web Reset), cho Safety Start");
 }
 
 const char *throttle_control_get_fault_text(void) {
@@ -439,8 +447,9 @@ void throttle_control_load_nvs(void) {
       s_cfg.v_in_min = val / 1000.0f;
     if (nvs_get_u32(handle, "lim_vin_max", &val) == ESP_OK)
       s_cfg.v_in_max = val / 1000.0f;
-    if (nvs_get_u32(handle, "lim_duty_min", &val) == ESP_OK)
-      s_cfg.duty_min = val / 1000.0f;
+    int32_t ival = 0;
+    if (nvs_get_i32(handle, "lim_duty_min", &ival) == ESP_OK)
+      s_cfg.duty_min = ival / 1000.0f;
     if (nvs_get_u32(handle, "lim_duty_max", &val) == ESP_OK)
       s_cfg.duty_max = val / 1000.0f;
     if (nvs_get_u32(handle, "lim_fault_t", &val) == ESP_OK) {
@@ -487,43 +496,47 @@ void throttle_control_update_soft_limits(const motor_soft_limits_t *limits) {
   if (!limits)
     return;
 
-  s_cfg.max_current_forward_a = limits->fwd;
-  s_cfg.max_current_reverse_a = limits->rev;
-  s_cfg.brake_current_a = limits->brk;
-  s_cfg.max_current_slew_a_per_s = limits->slew;
-  s_cfg.v_in_alarm = limits->v_alarm;
-  s_cfg.v_in_cutoff_start = limits->v_start;
-  s_cfg.v_in_cutoff_end = limits->v_end;
-  s_cfg.erpm_max = limits->erpm;
-  s_cfg.temp_motor_alarm = limits->t_alarm;
-  s_cfg.temp_motor_cutoff_start = limits->t_start;
-  s_cfg.temp_motor_cutoff_end = limits->t_end;
-  s_cfg.v_in_min = limits->v_in_min;
-  s_cfg.v_in_max = limits->v_in_max;
-  s_cfg.duty_min = limits->duty_min;
-  s_cfg.duty_max = limits->duty_max;
-  s_cfg.fault_stop_time_ms = limits->fault_stop_time_ms;
+  auto clampf = [](float v, float lo, float hi) {
+    return (v < lo) ? lo : ((v > hi) ? hi : v);
+  };
+
+  s_cfg.max_current_forward_a = clampf(limits->fwd, 0.0f, 150.0f);
+  s_cfg.max_current_reverse_a = clampf(limits->rev, 0.0f, 100.0f);
+  s_cfg.brake_current_a = clampf(limits->brk, 0.0f, 150.0f);
+  s_cfg.max_current_slew_a_per_s = clampf(limits->slew, 1.0f, 500.0f);
+  s_cfg.v_in_alarm = clampf(limits->v_alarm, 0.0f, 120.0f);
+  s_cfg.v_in_cutoff_start = clampf(limits->v_start, 0.0f, 120.0f);
+  s_cfg.v_in_cutoff_end = clampf(limits->v_end, 0.0f, s_cfg.v_in_cutoff_start);
+  s_cfg.erpm_max = clampf(limits->erpm, 1000.0f, 200000.0f);
+  s_cfg.temp_motor_alarm = clampf(limits->t_alarm, 0.0f, 150.0f);
+  s_cfg.temp_motor_cutoff_start = clampf(limits->t_start, 0.0f, 150.0f);
+  s_cfg.temp_motor_cutoff_end = clampf(limits->t_end, s_cfg.temp_motor_cutoff_start, 160.0f);
+  s_cfg.v_in_min = clampf(limits->v_in_min, 0.0f, 120.0f);
+  s_cfg.v_in_max = clampf(limits->v_in_max, s_cfg.v_in_min, 120.0f);
+  s_cfg.duty_min = clampf(limits->duty_min, -1.0f, 0.0f);
+  s_cfg.duty_max = clampf(limits->duty_max, 0.0f, 1.0f);
+  s_cfg.fault_stop_time_ms = (limits->fault_stop_time_ms == 0) ? 500 : limits->fault_stop_time_ms;
 
   nvs_handle_t handle;
   esp_err_t err = nvs_open("motor_cfg", NVS_READWRITE, &handle);
   if (err == ESP_OK) {
-    nvs_set_u32(handle, "lim_fwd", (uint32_t)(limits->fwd * 1000));
-    nvs_set_u32(handle, "lim_rev", (uint32_t)(limits->rev * 1000));
-    nvs_set_u32(handle, "lim_brk", (uint32_t)(limits->brk * 1000));
-    nvs_set_u32(handle, "lim_slew", (uint32_t)(limits->slew * 1000));
+    nvs_set_u32(handle, "lim_fwd", (uint32_t)(s_cfg.max_current_forward_a * 1000));
+    nvs_set_u32(handle, "lim_rev", (uint32_t)(s_cfg.max_current_reverse_a * 1000));
+    nvs_set_u32(handle, "lim_brk", (uint32_t)(s_cfg.brake_current_a * 1000));
+    nvs_set_u32(handle, "lim_slew", (uint32_t)(s_cfg.max_current_slew_a_per_s * 1000));
 
-    nvs_set_u32(handle, "lim_v_alarm", (uint32_t)(limits->v_alarm * 1000));
-    nvs_set_u32(handle, "lim_v_start", (uint32_t)(limits->v_start * 1000));
-    nvs_set_u32(handle, "lim_v_end", (uint32_t)(limits->v_end * 1000));
-    nvs_set_u32(handle, "lim_erpm", (uint32_t)(limits->erpm * 1000));
-    nvs_set_u32(handle, "lim_t_alarm", (uint32_t)(limits->t_alarm * 1000));
-    nvs_set_u32(handle, "lim_t_start", (uint32_t)(limits->t_start * 1000));
-    nvs_set_u32(handle, "lim_t_end", (uint32_t)(limits->t_end * 1000));
-    nvs_set_u32(handle, "lim_vin_min", (uint32_t)(limits->v_in_min * 1000));
-    nvs_set_u32(handle, "lim_vin_max", (uint32_t)(limits->v_in_max * 1000));
-    nvs_set_u32(handle, "lim_duty_min", (uint32_t)(limits->duty_min * 1000));
-    nvs_set_u32(handle, "lim_duty_max", (uint32_t)(limits->duty_max * 1000));
-    nvs_set_u32(handle, "lim_fault_t", limits->fault_stop_time_ms);
+    nvs_set_u32(handle, "lim_v_alarm", (uint32_t)(s_cfg.v_in_alarm * 1000));
+    nvs_set_u32(handle, "lim_v_start", (uint32_t)(s_cfg.v_in_cutoff_start * 1000));
+    nvs_set_u32(handle, "lim_v_end", (uint32_t)(s_cfg.v_in_cutoff_end * 1000));
+    nvs_set_u32(handle, "lim_erpm", (uint32_t)(s_cfg.erpm_max * 1000));
+    nvs_set_u32(handle, "lim_t_alarm", (uint32_t)(s_cfg.temp_motor_alarm * 1000));
+    nvs_set_u32(handle, "lim_t_start", (uint32_t)(s_cfg.temp_motor_cutoff_start * 1000));
+    nvs_set_u32(handle, "lim_t_end", (uint32_t)(s_cfg.temp_motor_cutoff_end * 1000));
+    nvs_set_u32(handle, "lim_vin_min", (uint32_t)(s_cfg.v_in_min * 1000));
+    nvs_set_u32(handle, "lim_vin_max", (uint32_t)(s_cfg.v_in_max * 1000));
+    nvs_set_i32(handle, "lim_duty_min", (int32_t)(s_cfg.duty_min * 1000));
+    nvs_set_u32(handle, "lim_duty_max", (uint32_t)(s_cfg.duty_max * 1000));
+    nvs_set_u32(handle, "lim_fault_t", s_cfg.fault_stop_time_ms);
 
     nvs_commit(handle);
     nvs_close(handle);

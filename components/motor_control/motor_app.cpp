@@ -1,5 +1,6 @@
 #include "motor_app.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "throttle_control.h"
@@ -19,6 +20,7 @@ void motor_app_set_suspended(bool suspend) {
 
 static void throttle_task(void *arg) {
   (void)arg;
+  int64_t last_fault_us = 0;
 
   for (;;) {
     if (s_app_suspended) {
@@ -27,13 +29,21 @@ static void throttle_task(void *arg) {
     }
 
     VescTelemetry t = vesc_telemetry_get_snapshot();
+    motor_soft_limits_t lim{};
+    throttle_control_get_soft_limits(&lim);
+    int64_t hold_us = (int64_t)((lim.fault_stop_time_ms > 0) ? lim.fault_stop_time_ms : 500) * 1000LL;
+    int64_t now_us = esp_timer_get_time();
 
     bool should_lock = false;
     const char *reason = nullptr;
 
     if (t.fault_code != 0) {
+      last_fault_us = now_us;
       should_lock = true;
       reason = "VESC fault active";
+    } else if (last_fault_us != 0 && (now_us - last_fault_us) < hold_us) {
+      should_lock = true;
+      reason = "VESC fault holdoff";
     } else if (!t.connected) {
       should_lock = true;
       reason = "CAN link disconnected";

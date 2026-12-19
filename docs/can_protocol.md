@@ -17,7 +17,7 @@ standard IDs (`0x200`, `0x201`). Both share one bus.
 | **STATUS_2** | `cmd = 14` (`0x00000Exx`) | Sent periodically by the VESC | `0–3`: `amp_hours` (`int32`, `/ 10000.0` → Ah)<br>`4–7`: `amp_hours_charged` *(unused)* |
 | **STATUS_3** | `cmd = 15` (`0x00000Fxx`) | Sent periodically by the VESC | `0–3`: `watt_hours` (`int32`, `/ 10000.0` → Wh)<br>`4–7`: `watt_hours_charged` *(unused)* |
 | **STATUS_4** | `cmd = 16` (`0x000010xx`) | Sent periodically by the VESC | `0–1`: `temp_fet` (`int16`, `/ 10.0` → °C)<br>`2–3`: `temp_motor` (`int16`, `/ 10.0` → °C)<br>`4–5`: `input_current` (`int16`, `/ 10.0` → A)<br>`6–7`: `pid_pos` (`int16`, `/ 50.0`) |
-| **STATUS_5** | `cmd = 27` (`0x00001Bxx`, DLC ≥ 6) | Sent periodically by the VESC | `0–3`: `tacho` (`int32`, `× 1`)<br>`4–5`: `input_voltage` (`int16`, `/ 10.0` → V)<br>`6` *(if DLC ≥ 7)*: `fault_code` (`uint8`) |
+| **STATUS_5** | `cmd = 27` (`0x00001Bxx`, DLC ≥ 6) | Sent periodically by the VESC | `0–3`: `tacho` (`int32`, `× 1`)<br>`4–5`: `input_voltage` (`int16`, `/ 10.0` → V) |
 | **STATUS_6** | `cmd = 58` (`0x00003Axx`) | Sent periodically by the VESC | `0–1`: `adc1` (`int16`, `/ 1000.0` → V, VESC throttle input)<br>`2–3`: `adc2` (`int16`, `/ 1000.0` → V)<br>`4–5`: `adc3` (`int16`, `/ 1000.0` → V)<br>`6–7`: `ppm` (`int16`, `/ 1000.0`) |
 
 <p align="center"><img src="images/can-capture-status.png" width="760" alt="CAN Monitor decoding VESC STATUS frames"></p>

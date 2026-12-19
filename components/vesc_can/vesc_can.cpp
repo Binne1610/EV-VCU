@@ -103,6 +103,9 @@ void vesc_can_process_frame(const twai_message_t &message) {
   }
 
   uint8_t controllerId = message.identifier & 0xFF;
+  if (controllerId != TARGET_VESC_ID && controllerId != ESP32_CAN_ID) {
+    return;
+  }
 
   if (g_vesc_telemetry_mutex == nullptr ||
       xSemaphoreTake(g_vesc_telemetry_mutex, pdMS_TO_TICKS(50)) != pdTRUE) {

@@ -112,5 +112,8 @@ void CanRouter::printStatus() {
   if (status.state == TWAI_STATE_BUS_OFF) {
     ESP_LOGW(TAG, "Bus-off detected, initiating recovery...");
     twai_initiate_recovery();
+  } else if (status.state == TWAI_STATE_STOPPED) {
+    ESP_LOGW(TAG, "TWAI stopped after recovery, restarting driver...");
+    twai_start();
   }
 }

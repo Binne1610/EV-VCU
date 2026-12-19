@@ -341,6 +341,9 @@ Measured on the bench with a 60 V battery pack, a VESC Flipsky 75100 V2 and a QS
 - Reverse, neutral and brake states were not captured separately.
 - The control loop uses `vTaskDelay(20 ms)` (soft real-time) and tasks are not pinned to a core, so slight jitter can occur during heavy Wi-Fi or chunked asset transfers.
 - Fault history is kept in RAM and is lost on power cycle; there is no SD-card blackbox yet.
+- BMS frames (`0x200`/`0x201`) are decoded for dashboard monitoring only; BMS fault flags and BMS link loss do not yet trigger motor derating or lockout.
+- R/N/D direction switching is not speed-interlocked, and analog throttle open/short-circuit fault detection is not implemented.
+- Admin login has no brute-force rate limiting; change the default `admin123` password from the Settings page before any non-lab use.
 
 ---
 
